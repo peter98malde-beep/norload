@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#163a6b">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-F/9MIHCMBL6FacWgOIrQcliV9LqpLkOuuadhDOA7wUs='; style-src 'unsafe-inline'; img-src data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src blob:; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-4jQ+sMIQFE8Gd60b18V2ETuOR1Y5L9/C7mhh7b0hA8A='; style-src 'unsafe-inline'; img-src data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src blob:; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Norload">
 <meta property="og:locale" content="nb_NO">
@@ -900,7 +900,7 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
 .map-gl canvas{outline:none}
 .map>svg{z-index:1}
 .map.gl{background:var(--bg)}
-.map-ctrl,.map-scale,.map-attr,.map-layers,.map-eta{z-index:2}
+.map-ctrl,.map-scale,.map-attr,.map-layers,.map-eta{z-index:2}.map-layers{z-index:3}
 .map-attr{position:absolute;right:0;bottom:0;max-width:78%;padding:1px 6px;font-size:10.5px;line-height:1.45;background:rgba(255,255,255,.85);color:#1b2433;border-top-left-radius:6px;white-space:normal;pointer-events:none}
 .map-attr:empty{display:none}
 .map-layers{position:absolute;left:8px;top:8px}
@@ -915,7 +915,12 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
 .map-eta small{font-size:11.5px;color:var(--muted)}
 .map-eta.hide{display:none}
 .eta-det{color:var(--amber);font-weight:700}
-.m-inc{fill:var(--amber);stroke:#fff;stroke-width:2px}.m-inc.c{fill:var(--red)}
+.m-inc{fill:var(--amber);stroke:#fff;stroke-width:2px;cursor:pointer;pointer-events:all}
+.m-inc.c,.m-inc.k-closed{fill:var(--red)}.m-inc.k-accident{fill:#8e24aa}.m-inc.k-jam{fill:#e65100}.m-inc.k-weather{fill:#1e88e5}.m-inc.k-ferry{fill:#00897b}.m-inc.k-info{fill:#78909c}.m-inc:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.m-closed{fill:none;stroke:var(--red);stroke-width:5px;stroke-linecap:round;stroke-linejoin:round;opacity:.8;stroke-dasharray:2 8;pointer-events:none}
+.inc-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--amber);flex:none;margin-right:6px}.inc-dot.k-closed{background:var(--red)}.inc-dot.k-accident{background:#8e24aa}.inc-dot.k-jam{background:#e65100}.inc-dot.k-weather{background:#1e88e5}.inc-dot.k-ferry{background:#00897b}.inc-dot.k-info{background:#78909c}
+.map-inc{position:absolute;left:12px;top:60px;z-index:2;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:5px 12px;font:600 12.5px/1.2 inherit;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer}.map-inc.hide{display:none}@media(max-width:560px){.map-inc{top:56px;left:10px;padding:4px 10px;font-size:11.5px}}
+.eta-det{display:block;color:#b45309;font-weight:700}
 .map.gl .m-route{stroke-width:5.5px}
 .map.gl .m-route-c{stroke:light-dark(#ffffff,#0a1424);stroke-width:9.5px}
 .map.gl .m-pin,.map.gl .m-veh{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
@@ -1910,12 +1915,14 @@ function routeNet(a, b) {
 }
 
 /* ---------- Kjøreruter langs ekte veier ----------
-   Én inngang: routeProvider(fra, til, klasse, valg). I testfasen: FOSSGIS Valhalla (lastebilprofil med høyde, vekt og lengde),
-   så OSRM (bil), så det enkle veinettet. Byttes til HERE/TomTom med trafikk via en Supabase Edge Function senere.
-   Bruksregler for FOSSGIS: maks 1 forespørsel i sekundet, lavt volum, mellomlagring. Vi henter bare ruter som vises i kart
-   (bestilling, sending, sjåførens neste tur), maks 80 per økt, med 7 dagers lager på enheten. */
-const RT = { cache: new Map(), q: [], busy: false, last: 0, n: 0, mapKey: {}, paintId: '', traf: null, trafAt: 0, tm: 0 };
+   Én inngang: routeProvider(fra, til, klasse, valg). Rekkefølge:
+   1) TomTom Routing med live trafikk og lastebilparametere, via Edge Function norload-route (nøkkelen ligger i Supabase Vault, ikke i appen),
+   2) FOSSGIS Valhalla (lastebilprofil, bare testfase: maks 1 forespørsel/sek),
+   3) OSRM-demo, 4) appens eget veinett (route() / routeNet()).
+   Vi henter bare ruter som vises i kart, med 10 min lager for TomTom (trafikk endrer seg) og 7 dager for de andre. */
+const RT = { cache: new Map(), q: [], busy: false, last: 0, n: 0, nTT: 0, mapKey: {}, paintId: '', traf: null, areas: {}, tm: 0, ttDown: 0, shown: [], sig: '' };
 const RT_SB = 'https://jugvmoaiohzmjhdjkpbd.supabase.co', RT_KEY = 'sb_publishable_vCP30x1rs-HZv80fa4Udkg_DEvsHAwr';
+const RT_TT_TTL = 10 * 60e3;
 const RT_VEH = {
   varebil: { c: 'truck', o: { height: 2.6, width: 2.0, length: 6.0, weight: 3.5, axle_load: 2.0 } },
   elvarebil: { c: 'truck', o: { height: 2.6, width: 2.0, length: 6.0, weight: 3.5, axle_load: 2.0 } },
@@ -1933,11 +1940,24 @@ function rtDecode(str, prec) {
   return out;
 }
 function rtThin(pts) { if (pts.length < 400) return pts; const k = Math.ceil(pts.length / 400); return pts.filter((p, i) => i % k === 0 || i === pts.length - 1); }
-async function rtFetch(url, opt, ms) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 9000); try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opt)); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function rtFetch(url, opt, ms) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 9000); try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opt)); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; } return await r.json(); } finally { clearTimeout(t); } }
+async function rtTomtom(a, b, cls, opts) {
+  if (Date.now() < RT.ttDown || RT.nTT >= 150) throw new Error('tomtom av');
+  { const k = Math.PI / 180, h = Math.sin((b[0] - a[0]) * k / 2) ** 2 + Math.cos(a[0] * k) * Math.cos(b[0] * k) * Math.sin((b[1] - a[1]) * k / 2) ** 2; if (12742 * Math.asin(Math.sqrt(h)) > 1250) throw new Error('for langt for TomTom'); }
+  RT.nTT++;
+  const body = { a: a, b: b, cls: cls };
+  if (opts && opts.exclude && opts.exclude.length) body.avoid = opts.exclude;
+  let j;
+  try { j = await rtFetch(RT_SB + '/functions/v1/norload-route', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: RT_KEY }, body: JSON.stringify(body) }, 15000); }
+  catch (e) { RT.ttDown = Date.now() + (e.status === 429 ? 30 * 60e3 : 3 * 60e3); throw e; }
+  if (!j || !j.pts || j.pts.length < 2) throw new Error('tomtom');
+  return { km: j.km, min: j.min, pts: j.pts, src: 'tomtom', ferry: !!j.ferry, delay: Math.max(0, j.delayMin || 0), free: j.noTrafficMin };
+}
 async function rtValhalla(a, b, cls, opts) {
+  const wait = Math.max(0, RT.last + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait)); RT.last = Date.now();
   const V = RT_VEH[cls] || RT_VEH.varebil, body = { locations: [{ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }], costing: V.c, units: 'kilometers', directions_type: 'none', id: 'norload' };
   if (V.c === 'truck') body.costing_options = { truck: V.o };
-  if (opts && opts.exclude && opts.exclude.length) body.exclude_polygons = opts.exclude;
+  if (opts && opts.exclude && opts.exclude.length) body.exclude_polygons = opts.exclude.map(r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]], [r[0], r[1]]]);
   const j = await rtFetch('https://valhalla1.openstreetmap.de/route', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-Id': 'norload-test' }, body: JSON.stringify(body) });
   const t = j && j.trip; if (!t || !t.summary || !t.legs || !t.legs[0]) throw new Error('valhalla');
   return { km: t.summary.length, min: t.summary.time / 60, pts: rtThin(rtDecode(t.legs[0].shape, 6)), src: 'valhalla', ferry: !!t.summary.has_ferry };
@@ -1949,41 +1969,42 @@ async function rtOsrm(a, b) {
 }
 /* Én funksjon for kjøreruter. Returnerer null hvis ingen ruter svarer; da brukes veinettet i appen. */
 async function routeProvider(a, b, cls, opts) {
+  try { return await rtTomtom(a, b, cls, opts); } catch (e) { }
   try { return await rtValhalla(a, b, cls, opts); } catch (e) { }
   if (opts && opts.exclude && opts.exclude.length) return null;
   try { return await rtOsrm(a, b); } catch (e) { }
   return null;
 }
 const rtLL = id => NODES[id] ? [NODES[id][0], NODES[id][1]] : null;
-const rtIncSig = () => RT.traf && RT.traf.enabled ? (RT.traf.sig || '') : '';
-const rtLSKey = (a, b, cls) => [a[0].toFixed(4), a[1].toFixed(4), b[0].toFixed(4), b[1].toFixed(4), cls, rtIncSig()].join(',');
-function rtLS() { try { return JSON.parse(localStorage.getItem('nl_rt') || '{}') || {}; } catch (e) { return {}; } }
-function rtLSSave(k, v) { try { const all = rtLS(), now = Date.now(); all[k] = Object.assign({ at: now }, v); const keys = Object.keys(all).filter(x => now - all[x].at < 7 * 864e5).sort((x, y) => all[y].at - all[x].at).slice(0, 60); const out = {}; keys.forEach(x => out[x] = all[x]); localStorage.setItem('nl_rt', JSON.stringify(out)); } catch (e) { } }
+const rtLSKey = (a, b, cls) => [a[0].toFixed(4), a[1].toFixed(4), b[0].toFixed(4), b[1].toFixed(4), cls].join(',');
+function rtLS() { try { return JSON.parse(localStorage.getItem('nl_rt2') || '{}') || {}; } catch (e) { return {}; } }
+function rtLSSave(k, v) { try { const all = rtLS(), now = Date.now(); all[k] = Object.assign({}, v, { at: now }); const keys = Object.keys(all).filter(x => now - all[x].at < 7 * 864e5).sort((x, y) => all[y].at - all[x].at).slice(0, 60); const out = {}; keys.forEach(x => out[x] = all[x]); localStorage.setItem('nl_rt2', JSON.stringify(out)); } catch (e) { } }
+const rtFresh = c => c && !c.stale && (c.src !== 'tomtom' || Date.now() - c.at < RT_TT_TTL);
 RT.want = (from, to, cls) => {
   if (!from || !to || from === to) return; const a = rtLL(from), b = rtLL(to); if (!a || !b) return;
   const key = from + '>' + to; if (RT.paintId) RT.mapKey[RT.paintId] = key;
-  if (RT.cache.has(key)) return;
   cls = RT_VEH[cls] ? cls : 'varebil';
+  const have = RT.cache.get(key);
+  if (have && rtFresh(have)) return;
   const lk = rtLSKey(a, b, cls), hit = rtLS()[lk];
-  if (hit && hit.pts) { RT.cache.set(key, hit); return; }
-  if (RT.q.some(x => x.key === key) || RT.n >= 80 || navigator.onLine === false) return;
-  RT.q.push({ key, a, b, cls, lk }); RT.pump();
+  if (!have && hit && hit.pts && rtFresh(hit)) { RT.cache.set(key, hit); return; }
+  if (RT.q.some(x => x.key === key) || RT.n >= 100 || navigator.onLine === false) return;
+  if (have && have.re && Date.now() - have.re < 60e3) return; if (have) have.re = Date.now();
+  RT.q.push({ key, a, b, cls, lk, refresh: !!have }); RT.pump();
 };
 RT.pump = async () => {
   if (RT.busy || !RT.q.length) return; RT.busy = true;
   try {
     while (RT.q.length) {
-      const job = RT.q.shift(); if (RT.cache.has(job.key)) continue;
-      const wait = Math.max(0, RT.last + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait));
-      RT.last = Date.now(); RT.n++;
-      const ex = RT.excludeFor(job.a, job.b);
-      let r = await routeProvider(job.a, job.b, job.cls, { exclude: ex });
-      if (r && ex.length) {
-        await new Promise(res => setTimeout(res, 1100)); RT.last = Date.now(); RT.n++;
-        const base = await routeProvider(job.a, job.b, job.cls, {});
-        if (base) r.det = Math.max(0, r.min - base.min);
-      } else if (!r && ex.length) r = await routeProvider(job.a, job.b, job.cls, {});
-      if (r) { r.cls = job.cls; RT.cache.set(job.key, r); rtLSSave(job.lk, r); RT.changed(); }
+      const job = RT.q.shift(); if (RT.cache.has(job.key) && !job.refresh) continue;
+      RT.n++;
+      let r = await routeProvider(job.a, job.b, job.cls, {});
+      if (r) {
+        /* Ligger en stengt vei på ruten? Beregn på nytt uten den, og vis hvor mye lengre omkjøringen er */
+        const ex = RT.closuresOn(r.pts);
+        if (ex.length) { const r2 = await routeProvider(job.a, job.b, job.cls, { exclude: ex }); if (r2) { r2.det = Math.max(0, r2.min - r.min); r2.avoided = ex.length; r = r2; } }
+        r.cls = job.cls; r.at = Date.now(); RT.cache.set(job.key, r); rtLSSave(job.lk, r); RT.changed();
+      }
     }
   } finally { RT.busy = false; }
 };
@@ -2001,32 +2022,101 @@ const rtDur = m => { m = Math.max(1, Math.round(m)); return m < 60 ? m + ' min' 
 RT.etaTxt = id => {
   const key = RT.mapKey[id]; if (!key) return '';
   const [a, b] = key.split('>'), c = RT.cache.get(key);
-  if (c) return '<b>' + n0(c.km) + ' km</b> · ca. ' + rtDur(c.min) + (c.det > 0.5 ? ' · <span class="eta-det">Omkjøring: +' + Math.round(c.det) + ' min</span>' : '') + '<small>' + (c.src === 'valhalla' ? 'Kjørerute for ' + esc((RT_VEH[c.cls] && c.cls !== 'elsykkel' ? (CLASSES[c.cls] ? CLASSES[c.cls].name : c.cls) : 'bil').toLowerCase()) : 'Kjørerute for bil') + '</small>';
+  if (c) {
+    const tt = c.src === 'tomtom', nm = esc((RT_VEH[c.cls] && c.cls !== 'elsykkel' ? (CLASSES[c.cls] ? CLASSES[c.cls].name : c.cls) : 'bil').toLowerCase());
+    let x = '<b>' + n0(c.km) + ' km</b> · ca. ' + rtDur(c.min) + (tt && c.cls !== 'elsykkel' ? ' inkl. trafikk' : '');
+    if (c.det > 0.5) x += '<span class="eta-det">Omkjøring: +' + Math.round(c.det) + ' min</span>';
+    else if (tt && c.delay >= 2) x += '<span class="eta-det">Kø/forsinkelse: +' + Math.round(c.delay) + ' min</span>';
+    return x + '<small>' + (tt ? 'Kjørerute for ' + nm + ' med live trafikk · TomTom' : (c.src === 'valhalla' ? 'Kjørerute for ' + nm : 'Kjørerute for bil')) + '</small>';
+  }
   const r = routeNet(a, b); return r ? 'Ca. ' + n0(r.km) + ' km · ' + rtDur(r.min) + '<small>Anslag uten veidata</small>' : '';
 };
-/* ---------- Trafikkmeldinger (Statens vegvesen DATEX II via Edge Function norload-traffic) ---------- */
-RT.loadTraffic = async () => {
-  if (Date.now() - RT.trafAt < 5 * 60e3 || navigator.onLine === false) return; RT.trafAt = Date.now();
+/* ---------- Trafikkmeldinger: Statens vegvesen (åpen WFS) og TomTom, via Edge Function norload-traffic ---------- */
+const INC_LBL = { closed: 'Stengt', works: 'Vegarbeid', accident: 'Ulykke', jam: 'Kø', weather: 'Vær og føre', ferry: 'Ferje', info: 'Trafikkmelding' };
+const INC_SRC = { vegvesen: 'Statens vegvesen', tomtom: 'TomTom' };
+RT.rebuild = () => {
+  const m = new Map(); Object.values(RT.areas).forEach(a => a.incidents.forEach(i => m.set(i.id, i)));
+  const inc = [...m.values()], enabled = Object.values(RT.areas).some(a => a.enabled);
+  const sig = inc.filter(x => x.closed).map(x => x.id).sort().join('|');
+  RT.traf = { enabled, incidents: inc };
+  if (sig !== RT.sig) { RT.sig = sig; RT.cache.forEach(c => { c.stale = true; }); }
+};
+RT.loadTraffic = async bb => {
+  if (navigator.onLine === false) return;
+  let ak = 'vv', q = '';
+  if (bb && isFinite(bb[0] + bb[1] + bb[2] + bb[3])) {
+    const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, w = Math.min(bb[2] - bb[0], 1.4), h = Math.min(bb[3] - bb[1], 0.8);
+    ak = Math.floor(cx / 0.7) + '_' + Math.floor(cy / 0.4);
+    q = '?bbox=' + [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2].map(v => v.toFixed(3)).join(',');
+  }
+  const cur = RT.areas[ak]; if (cur && Date.now() - cur.at < 5 * 60e3) return;
+  RT.areas[ak] = Object.assign({ at: Date.now(), incidents: [], enabled: false }, cur || {}, { at: Date.now() });
+  const ks = Object.keys(RT.areas); if (ks.length > 8) { ks.sort((x, y) => RT.areas[x].at - RT.areas[y].at); delete RT.areas[ks[0]]; }
   try {
-    const j = await rtFetch(RT_SB + '/functions/v1/norload-traffic', { headers: { apikey: RT_KEY } }, 8000);
-    if (!j || !j.enabled) { RT.traf = { enabled: false }; return; }
-    const inc = (j.incidents || []).filter(x => isFinite(x.lat) && isFinite(x.lon)).slice(0, 300);
-    RT.traf = { enabled: true, incidents: inc, sig: inc.filter(x => x.closed).map(x => x.id).sort().join('|').slice(0, 200) };
-    if (inc.some(x => x.closed)) { RT.cache.clear(); }
-    repaintMaps();
-  } catch (e) { RT.traf = { enabled: false }; }
+    const j = await rtFetch(RT_SB + '/functions/v1/norload-traffic' + q, { headers: { apikey: RT_KEY } }, 25000);
+    const inc = (j && j.enabled ? (j.incidents || []) : []).filter(x => x && isFinite(x.lat) && isFinite(x.lon) && (x.src === 'vegvesen' || x.src === 'tomtom')).slice(0, 1500);
+    RT.areas[ak] = { at: Date.now(), incidents: inc, enabled: !!(j && j.enabled) };
+  } catch (e) { return; }
+  RT.rebuild(); repaintMaps();
 };
-RT.excludeFor = (a, b) => {
-  if (!RT.traf || !RT.traf.enabled) return [];
-  const la0 = Math.min(a[0], b[0]) - 0.4, la1 = Math.max(a[0], b[0]) + 0.4, lo0 = Math.min(a[1], b[1]) - 0.6, lo1 = Math.max(a[1], b[1]) + 0.6;
-  return RT.traf.incidents.filter(x => x.closed && x.lat > la0 && x.lat < la1 && x.lon > lo0 && x.lon < lo1).slice(0, 8).map(x => { const d = 0.0012, e = 0.0022; return [[x.lon - e, x.lat - d], [x.lon + e, x.lat - d], [x.lon + e, x.lat + d], [x.lon - e, x.lat + d], [x.lon - e, x.lat - d]]; });
+/* Avstand fra punkt til linjestykke i meter (lokal flatprojeksjon) */
+function rtSegDist(p, a, b) {
+  const k = 111320, c = Math.cos(p[0] * Math.PI / 180), ax = (a[1] - p[1]) * k * c, ay = (a[0] - p[0]) * k, bx = (b[1] - p[1]) * k * c, by = (b[0] - p[0]) * k;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy; let t = l2 ? -(ax * dx + ay * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+/* Stengte vegstrekk som ligger på ruten -> rektangler [vest, sør, øst, nord] som ruteberegningen skal unngå */
+RT.closuresOn = pts => {
+  if (!RT.traf || !RT.traf.enabled || !pts || pts.length < 2) return [];
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; pts.forEach(p => { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
+  const out = [];
+  RT.traf.incidents.forEach(x => {
+    if (!x.closed || !x.g || !x.g.length || x.lat < la0 - 0.01 || x.lat > la1 + 0.01 || x.lon < lo0 - 0.02 || x.lon > lo1 + 0.02) return;
+    const on = x.g.filter(v => { for (let i = 1; i < pts.length; i++) if (rtSegDist([v[1], v[0]], pts[i - 1], pts[i]) < 200) return true; return false; });
+    if (!on.length) return;
+    const w = Math.min(...on.map(v => v[0])) - 0.0025, e = Math.max(...on.map(v => v[0])) + 0.0025, s = Math.min(...on.map(v => v[1])) - 0.0014, n = Math.max(...on.map(v => v[1])) + 0.0014;
+    out.push([+w.toFixed(5), +s.toFixed(5), +e.toFixed(5), +n.toFixed(5)]);
+  });
+  return out.slice(0, 6);
 };
+const rtT = s => { if (!s) return ''; const d = new Date(String(s).replace(/([+-]\d\d)(\d\d)$/, '$1:$2')); return isNaN(d) ? '' : d.toLocaleString('nb-NO', { timeZone: 'Europe/Oslo', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+/* Ikoner på kartet: stengt og farlig først, vegarbeid bare når kartet er zoomet inn */
 RT.incSvg = (st, s) => {
-  if (!RT.traf || !RT.traf.enabled || !KART_MAPS.includes(st.id)) return '';
-  return RT.traf.incidents.map(x => { const p = P(x.lat, x.lon); return M.dot(p, s, 6.5, 'm-inc' + (x.closed ? ' c' : ''), (x.closed ? 'Stengt: ' : 'Trafikkmelding: ') + (x.text || x.type || '')); }).join('');
+  RT.shown = []; if (!RT.traf || !RT.traf.enabled || !KART_MAPS.includes(st.id) || !st.view) return '';
+  const W = st.el.clientWidth || 600, H = st.el.clientHeight || 400, h = H * s, w = st.view.w;
+  const x0 = st.view.cx - w / 2, x1 = st.view.cx + w / 2, y0 = st.view.cy - h / 2, y1 = st.view.cy + h / 2, near = w < 90;
+  const list = [];
+  /* Når kartet er zoomet langt ut og viser en rute: bare meldinger langs ruten (innen 2 km) */
+  const ck = RT.mapKey[st.id], rc = ck && RT.cache.get(ck), rp = !near && w >= 60 && rc && rc.pts && rc.pts.length > 1 ? rc.pts : null;
+  const onRoute = i => { for (let n = 1; n < rp.length; n++) if (rtSegDist([i.lat, i.lon], rp[n - 1], rp[n]) < 2000) return true; return false; };
+  RT.traf.incidents.forEach(i => { const p = P(i.lat, i.lon); if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) return; if (rp ? !onRoute(i) : (!near && i.k !== 'closed' && i.k !== 'accident' && i.k !== 'jam' && i.k !== 'ferry')) return; list.push({ i, p, d: Math.hypot(p[0] - st.view.cx, p[1] - st.view.cy) }); });
+  list.sort((a, b) => (b.i.closed - a.i.closed) || (a.d - b.d));
+  const top = list.slice(0, 120); RT.shown = top.map(x => x.i); RT.shownAll = list.map(x => x.i);
+  let g = '';
+  top.forEach(x => { if (x.i.closed && x.i.g && x.i.g.length > 1 && top.length < 80) g += M.line(x.i.g.map(v => P(v[1], v[0])), 'm-closed'); });
+  top.forEach((x, n) => { g += '<circle class="m-inc k-' + x.i.k + (x.i.closed ? ' c' : '') + '" data-act="incInfo" data-l="d" data-i="' + n + '" tabindex="0" role="button" aria-label="' + esc(x.i.type + ': ' + (x.i.text || '').slice(0, 80)) + '" vector-effect="non-scaling-stroke" cx="' + x.p[0].toFixed(2) + '" cy="' + x.p[1].toFixed(2) + '" r="' + (6.5 * s).toFixed(3) + '"/>'; });
+  return g;
 };
+RT.credit = st => {
+  const p = [], src = new Set((RT.shownAll || []).map(i => i.src)), c = RT.cache.get(RT.mapKey[st.id] || '');
+  if (src.has('vegvesen')) p.push('Trafikkmeldinger: Statens vegvesen'); if (src.has('tomtom') || (c && c.src === 'tomtom')) p.push(c && c.src === 'tomtom' ? 'Rute og trafikk: TomTom' : 'Trafikk: TomTom');
+  return p.join(' · ');
+};
+RT.incHtml = i => {
+  const lines = String(i.text || '').split('|').map(x => x.trim()).filter(Boolean);
+  const per = (i.from || i.until) ? '<p class="small muted" style="margin:8px 0 0">' + (i.from ? 'Fra ' + esc(rtT(i.from)) : '') + (i.from && i.until ? ' ' : '') + (i.until ? 'til ' + esc(rtT(i.until)) : '') + '</p>' : '';
+  return '<h3><span class="inc-dot k-' + i.k + '"></span> ' + esc(i.type) + (i.closed ? '' : '') + '</h3>' + (lines.length ? lines.map(l => '<p style="margin:8px 0 0">' + esc(l) + '</p>').join('') : '') +
+    (i.road || i.loc ? '<p class="small muted" style="margin:8px 0 0">' + esc([i.road, i.loc].filter(Boolean).join(' · ')) + '</p>' : '') + per +
+    '<p class="small" style="margin:12px 0 0"><b>Kilde: ' + esc(INC_SRC[i.src] || '') + '</b>' + (i.src === 'vegvesen' ? ' · Norsk lisens for offentlige data (NLOD). Teksten vises slik Statens vegvesen har publisert den.' : ' · Teksten vises slik TomTom har publisert den.') + '</p>';
+};
+function actIncInfo(t) { const a = t.dataset.l === 'l' ? RT.listArr : RT.shown, i = a && a[+t.dataset.i]; if (i) sheet(RT.incHtml(i) + '<div class="stack" style="margin-top:14px"><button class="btn btn-block" data-act="closeSheet">Lukk</button></div>'); }
+function actIncList(t) {
+  const el = t.closest('.map'), st = el && MAPS.get(el); const a = (RT.shownAll || []).slice(0, 60); RT.listArr = a;
+  if (!a.length) return;
+  sheet('<h3>Trafikkmeldinger i kartutsnittet</h3><p class="muted small" style="margin:4px 0 10px">Stengte veier og ulykker først. Trykk for detaljer.</p><div class="list more-list">' + a.map((i, n) => '<button class="li" data-act="incInfo" data-l="l" data-i="' + n + '"><span class="inc-dot k-' + i.k + '"></span><span><b>' + esc(i.type) + '</b><small class="muted">' + esc((String(i.text || '').split('|')[0] || '').slice(0, 90)) + ' · Kilde: ' + esc(INC_SRC[i.src] || '') + '</small></span></button>').join('') + '</div>');
+}
 /* testhåndtak for kart og ruter (bare lesing) */
-try { Object.defineProperty(window, '__nlMap', { value: Object.freeze({ get RT() { return RT; }, get KART() { return KART; }, repaint: () => repaintMaps(), dark: () => kartDark() }) }); } catch (e) { }
+try { Object.defineProperty(window, '__nlMap', { value: Object.freeze({ get RT() { return RT; }, get KART() { return KART; }, repaint: () => repaintMaps(), dark: () => kartDark(), go: (id, lat, lon, w) => { const el = [...MAPS.keys()].find(e => e.dataset.map === id), st = el && MAPS.get(el); if (!st || !st.view) return false; const p = P(lat, lon); st.view.cx = p[0]; st.view.cy = p[1]; st.view.w = w; st.userAt = Date.now(); mapDraw(st); return true; } }) }); } catch (e) { }
 const rtDraftCls = () => { try { const d = S.draft, c = d && typeof needClass === "function" ? needClass(d, 0) : null; return RT_VEH[c] ? c : "varebil"; } catch (e) { return "varebil"; } };
 const nodeName = id => (NODES[id] && NODES[id][2]) || id;
 const pathPts = path => { const rp = path.length > 1 && RT.pts(path[0], path[path.length - 1]); return rp ? rp.map(q => P(q[0], q[1])) : path.map(id => P(NODES[id][0], NODES[id][1])); };
@@ -2188,14 +2278,15 @@ function glEnsure(st) {
 }
 function kartCtl(id) {
   if (!KART_MAPS.includes(id) || !GL_OK) return '';
-  return '<div class="map-layers"><button type="button" class="ml-btn" data-act="kartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Velg kartlag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><div class="ml-menu" role="group" aria-label="Kartlag">' + Object.entries(KART_SRC).map(([k, v]) => '<button type="button" data-act="kartLayer" data-ml="' + k + '" aria-pressed="' + (KART.layer === k) + '">' + v.n + '</button>').join('') + '</div></div><div class="map-eta" aria-live="polite"></div>';
+  return '<div class="map-layers"><button type="button" class="ml-btn" data-act="kartMenu" aria-haspopup="true" aria-expanded="false" aria-label="Velg kartlag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><div class="ml-menu" role="group" aria-label="Kartlag">' + Object.entries(KART_SRC).map(([k, v]) => '<button type="button" data-act="kartLayer" data-ml="' + k + '" aria-pressed="' + (KART.layer === k) + '">' + v.n + '</button>').join('') + '</div></div><div class="map-eta" aria-live="polite"></div><button type="button" class="map-inc hide" data-act="incList"></button>';
 }
 /* Kalles fra mapPaint: synker GL-kartet til SVG-utsnittet. Returnerer true når GL-kartet er grunnkartet. */
 function kartPaint(st, vb, vx, vy, s, W, H) {
-  KART.car = null; RT.paintId = st.id; RT.loadTraffic();
+  KART.car = null; RT.paintId = st.id;
   const at = st.el.querySelector('.map-attr');
+  try { if (st.view && KART_MAPS.includes(st.id)) { const h = H * s, a = unitLL(st.view.cx - st.view.w / 2, st.view.cy - h / 2), b = unitLL(st.view.cx + st.view.w / 2, st.view.cy + h / 2); RT.loadTraffic([Math.min(a[1], b[1]), Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[0], b[0])]); } } catch (e) { }
   const gl = glEnsure(st);
-  if (!gl) { st.el.classList.remove('gl'); if (at) at.textContent = ''; return false; }
+  if (!gl) { st.el.classList.remove('gl'); st.attrBase = ''; if (at) at.textContent = RT.credit(st); return false; }
   if (gl.w !== W || gl.h !== H) { gl.w = W; gl.h = H; try { gl.map.resize(); } catch (e) { } }
   const dk = kartDark();
   if (gl.ready && dk !== gl.dk) { gl.dk = dk; gl.ready = false; gl.map.setStyle(nlStyle(dk)); gl.map.once('styledata', () => { gl.ready = true; glLayers(gl); mapDraw(st); }); }
@@ -2203,12 +2294,14 @@ function kartPaint(st, vb, vx, vy, s, W, H) {
   try { gl.map.jumpTo({ center: [ll[1], ll[0]], zoom: clamp(z, 0, 19) }); } catch (e) { }
   if (!gl.ready) return false;
   st.el.dataset.ml = KART.layer;
-  if (at) at.textContent = KART_SRC[KART.layer].attr;
+  st.attrBase = KART_SRC[KART.layer].attr; if (at) at.textContent = st.attrBase + (RT.credit(st) ? ' · ' + RT.credit(st) : '');
   return true;
 }
 function kartAfter(st, s) {
   const eta = st.el.querySelector('.map-eta');
   if (eta) { const t = RT.etaTxt(st.id); eta.innerHTML = t; eta.classList.toggle('hide', !t); }
+  { const at = st.el.querySelector('.map-attr'), c = RT.credit(st); if (at && st.attrBase !== undefined) at.textContent = st.attrBase + (st.attrBase && c ? ' · ' : '') + c; }
+  const ib = st.el.querySelector('.map-inc'); if (ib) { const n = (RT.shownAll || []).length, nc = (RT.shownAll || []).filter(i => i.closed).length; ib.classList.toggle('hide', !n); ib.textContent = n ? 'Trafikkmeldinger (' + n + ')' + (nc ? ' · ' + nc + ' stengt' : '') : ''; }
   /* Følg bilen: hold den synlige bilen innenfor midten av kartet hvis brukeren ikke har flyttet kartet nylig */
   if (KART.car && ['track', 'live'].includes(st.id) && !st.drag && !st.anim && Date.now() - (st.userAt || 0) > 15000) {
     const W = st.el.clientWidth, H = st.el.clientHeight, h = H * s, x0 = st.view.cx - st.view.w / 2, y0 = st.view.cy - h / 2;
@@ -3393,6 +3486,7 @@ ACT.kartLayer = t => {
   MAPS.forEach(st => { if (st.gl && st.gl.ready) glLayers(st.gl); });
   repaintMaps();
 };
+ACT.incInfo = actIncInfo; ACT.incList = actIncList;
 ACT.userMenu = () => {
   const p = PERSONAS[S.session.role];
   sheet(`<h3>${esc(p.name)}</h3><p class="muted small" style="margin:4px 0 16px">${esc(p.org ? orgName(p.org) + ', ' : '')}${esc(p.label)}</p><div class="stack">
