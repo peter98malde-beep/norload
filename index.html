@@ -1055,7 +1055,7 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
   /* ---------- driver UI (consent + "deler posisjon" indicator) ---------- */
   var UI_ID = 'nl-gps-ind';
   function el(tag, css, html) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '"', "'": '&#39;' }[c]; }); }
   function askConsent(code) {
     if (!hasDoc) return Promise.resolve(true);
     return new Promise(function (resolve) {
@@ -1264,7 +1264,7 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
 /* ---------- Grunnfunksjoner ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' }[c]));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '"', "'": '&#39;' }[c]));
 const NB0 = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
 const NB1 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const NB2 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
