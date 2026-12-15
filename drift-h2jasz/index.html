@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A1xswjFmp2m1o+NBkZELXZcO5dWEjQm8e6ghB5Wgad0='; style-src 'unsafe-inline'; img-src data: https://jugvmoaiohzmjhdjkpbd.supabase.co; connect-src https://jugvmoaiohzmjhdjkpbd.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<title>Norload drift</title>
+<style>
+:root{--navy:#0b2540;--navy2:#123659;--blue:#1d5fa8;--blue-soft:#e6eef8;--green:#15803d;--green-soft:#e7f6ec;--amber:#b45309;--amber-soft:#fff4e0;--red:#b91c1c;--red-soft:#fde8e8;--ink:#13202b;--muted:#5a6876;--line:#dbe3ea;--bg:#f4f7fa;--card:#fff}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff}.hw{max-width:1200px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.brand small{font-weight:500;opacity:.75;font-size:13px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--blue);display:inline-block}
+main{max-width:1200px;margin:0 auto;padding:20px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:14px}.k6{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.kpi .v{font-size:28px;font-weight:700;margin-top:4px}.kpi .l{color:var(--muted);font-size:13.5px}.kpi.good .v{color:var(--green)}.kpi.att .v{color:var(--amber)}
+.muted{color:var(--muted)}.small{font-size:13px}.mt{margin-top:14px}.mt2{margin-top:22px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+button,.btn{min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1 inherit;cursor:pointer}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}.btn.p[disabled]{opacity:.6}.btn.d{color:var(--red)}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+input,select,textarea{min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff;color:inherit}
+textarea{width:100%;min-height:64px;resize:vertical}
+:focus-visible{outline:3px solid #7cb7ff;outline-offset:2px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--blue-soft);color:var(--navy2)}
+.b-ny{background:var(--amber-soft);color:var(--amber)}.b-under{background:var(--blue-soft);color:var(--blue)}.b-løst{background:var(--green-soft);color:var(--green)}.b-avvist{background:#eef1f4;color:var(--muted)}
+.b-feil{background:var(--red-soft);color:var(--red)}.b-ros{background:var(--green-soft);color:var(--green)}
+.stripe{border-style:dashed}.stripe .v{color:var(--muted);font-size:20px}
+.item{border-top:1px solid var(--line);padding:14px 0}.item:first-child{border-top:0}
+.msg{white-space:pre-wrap;margin:8px 0}
+.bars{display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+.bars div.z{background:var(--line)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.hb{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:14px}.hb .t{background:var(--blue-soft);border-radius:6px;height:12px}.hb .t i{display:block;height:12px;border-radius:6px;background:var(--blue)}
+.err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 12px}
+.ok{background:var(--green-soft);color:var(--green);border-radius:10px;padding:10px 12px}
+.login{max-width:420px;margin:60px auto}
+.hide{display:none!important}
+.shot{max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.conv{background:var(--bg);border-radius:10px;padding:10px;margin-top:8px;font-size:14px}
+.conv p{margin:4px 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><div class="hw"><div class="brand"><i aria-hidden="true"></i>Norload drift <small>privat</small></div><div class="row"><span id="who" class="small"></span><button id="out" class="hide" type="button">Logg ut</button></div></div></header>
+<main id="main"><p class="muted">Laster …</p></main>
+<script>
+(function () {
+  'use strict';
+  var URL0 = 'https://jugvmoaiohzmjhdjkpbd.supabase.co', KEY = 'sb_publishable_vCP30x1rs-HZv80fa4Udkg_DEvsHAwr', SK = 'nl_owner_session';
+  var $ = function (s, r) { return (r || document).querySelector(s); }, main = $('#main');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var sess = null, F = { status: '', category: '', role: '', topic: '', q: '', offset: 0 }, days = 30;
+  var fmtT = function (iso) { return new Date(iso).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  var n0 = function (n) { return Number(n || 0).toLocaleString('nb-NO'); };
+
+  function save(s) { sess = s; try { if (s) sessionStorage.setItem(SK, JSON.stringify(s)); else sessionStorage.removeItem(SK); } catch (e) {} }
+  function load() { try { return JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
+  function fromAuth(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (+j.expires_in || 3600) }; }
+  function auth(path, body, bearer) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' }; if (bearer) h.Authorization = 'Bearer ' + bearer;
+    return fetch(URL0 + '/auth/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.text().then(function (t) { var j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) {} if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ('HTTP ' + r.status)); return j; });
+    });
+  }
+  function token() {
+    if (!sess) return Promise.reject(new Error('no session'));
+    if (sess.expires_at - 60 > Date.now() / 1000) return Promise.resolve(sess.access_token);
+    return auth('token?grant_type=refresh_token', { refresh_token: sess.refresh_token }).then(function (j) { save(fromAuth(j)); return sess.access_token; }, function (e) { save(null); throw e; });
+  }
+  function rpc(fn, args) {
+    return token().then(function (t) {
+      return fetch(URL0 + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+    }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) { var er = new Error((j && j.message) || ('HTTP ' + r.status)); er.status = r.status; throw er; } return j; }); });
+  }
+  function storage(path, opts) {
+    return token().then(function (t) { opts = opts || {}; opts.headers = Object.assign({ apikey: KEY, Authorization: 'Bearer ' + t }, opts.headers || {}); return fetch(URL0 + '/storage/v1/' + path, opts); });
+  }
+
+  /* ---------- innlogging ---------- */
+  function loginView(msg, emailVal, step) {
+    $('#who').textContent = ''; $('#out').classList.add('hide');
+    main.innerHTML = '<div class="card login"><h1>Logg inn</h1><p class="muted">Bare for eieren av Norload. Du får en innloggingslenke og en kode på e-post.</p>' +
+      (msg ? '<p class="' + (msg.ok ? 'ok' : 'err') + '">' + esc(msg.t) + '</p>' : '') +
+      '<label class="small" for="em">E-post</label><div class="row"><input id="em" type="email" autocomplete="email" style="flex:1" value="' + esc(emailVal || '') + '"><button class="btn p" id="send" type="button">Send kode</button></div>' +
+      '<div id="codeRow" class="mt' + (step === 2 ? '' : ' hide') + '"><label class="small" for="code">Kode fra e-posten</label><div class="row"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="flex:1"><button class="btn p" id="verify" type="button">Logg inn</button></div><p class="small muted">Du kan også trykke på lenken i e-posten.</p></div></div>';
+    $('#send').addEventListener('click', function () {
+      var em = $('#em').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return loginView({ t: 'Skriv en gyldig e-postadresse.' }, em);
+      $('#send').disabled = true;
+      auth('otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: em, create_user: true })
+        .then(function () { loginView({ ok: 1, t: 'Sjekk e-posten din. Lenken og koden gjelder i en time.' }, em, 2); },
+              function (e) { loginView({ t: /rate|seconds/i.test(e.message) ? 'Vent litt før du ber om en ny kode.' : 'Kunne ikke sende kode: ' + e.message }, em); });
+    });
+    var v = $('#verify'); if (v) v.addEventListener('click', function () {
+      var em = $('#em').value.trim().toLowerCase(), code = $('#code').value.replace(/\s/g, '');
+      v.disabled = true;
+      auth('verify', { type: 'email', email: em, token: code }).then(function (j) { save(fromAuth(j)); start(); },
+        function () { loginView({ t: 'Koden er feil eller utløpt.' }, em, 2); });
+    });
+  }
+  function logout() { var t = sess && sess.access_token; save(null); if (t) auth('logout', {}, t).catch(function () {}); loginView({ ok: 1, t: 'Du er logget ut.' }); }
+  $('#out').addEventListener('click', logout);
+
+  /* ---------- dashbord ---------- */
+  function start() {
+    main.innerHTML = '<p class="muted">Laster …</p>';
+    rpc('owner_whoami').then(function (w) {
+      $('#who').textContent = w && w.email || ''; $('#out').classList.remove('hide');
+      if (!w || !w.is_owner) { main.innerHTML = '<div class="card login"><h1>Ingen tilgang</h1><p class="muted">Kontoen ' + esc(w && w.email) + ' har ikke tilgang til denne siden.</p></div>'; return; }
+      shell(); refresh();
+    }, function (e) { if (!sess) loginView(); else main.innerHTML = '<p class="err">Kunne ikke hente data: ' + esc(e.message) + '</p>'; });
+  }
+  function shell() {
+    main.innerHTML =
+      '<div class="row sp"><div><h1>Oversikt</h1><p class="muted small" id="gen"></p></div><div class="row"><label class="small" for="days">Periode</label><select id="days"><option value="7">7 dager</option><option value="30" selected>30 dager</option><option value="90">90 dager</option></select><button type="button" id="reload">Oppdater</button></div></div>' +
+      '<div class="grid k6 mt" id="kpis"></div>' +
+      '<div class="grid c2 mt"><div class="card stripe"><h2>Omsetning og gebyrinntekt</h2><div class="grid k6"><div class="kpi"><div class="l">Formidlet frakt</div><div class="v">—</div></div><div class="kpi"><div class="l">Norload-gebyr</div><div class="v">—</div></div></div><p class="small mt"><span class="badge">Kobles til Stripe</span></p><p class="small muted">Tallene hentes fra Stripe når betalingen er koblet til. Inntil da vises ingen tall her.</p></div>' +
+      '<div class="card"><h2>Tilbakemeldinger per dag</h2><div id="fbChart"></div></div></div>' +
+      '<div class="grid c2 mt"><div class="card"><h2>Live-sporing per dag</h2><div id="trDay"></div></div><div class="card"><h2>Live-sporing per uke</h2><div id="trWeek"></div></div></div>' +
+      '<div class="grid c2 mt"><div class="card"><h2>Mest etterspurte temaer (90 dager)</h2><div id="topics"></div></div><div class="card"><h2>Ønsket av flere</h2><div id="tops"></div></div></div>' +
+      '<div class="card mt2"><div class="row sp"><h2>Innboks</h2><span class="small muted" id="cnt"></span></div>' +
+      '<div class="row"><select id="fs"><option value="">Alle statuser</option><option>ny</option><option>under arbeid</option><option>løst</option><option>avvist</option></select>' +
+      '<select id="fc"><option value="">Alle kategorier</option><option>feil</option><option>ønske</option><option>spørsmål</option><option>ros</option><option>annet</option></select>' +
+      '<select id="fr"><option value="">Alle roller</option><option>privat</option><option>bedrift</option><option>kundeleder</option><option>transportleder</option><option>trafikk</option><option>sjafor</option><option>gjest</option></select>' +
+      '<select id="ft"><option value="">Alle temaer</option></select><input id="fq" type="search" placeholder="Søk i tekst, saksnr., e-post" style="flex:1;min-width:180px"></div>' +
+      '<div id="inbox" class="mt"></div><div class="row mt"><button type="button" id="prev">Forrige</button><button type="button" id="next">Neste</button></div></div>';
+    $('#days').addEventListener('change', function () { days = +this.value; overview(); });
+    $('#reload').addEventListener('click', refresh);
+    [['#fs', 'status'], ['#fc', 'category'], ['#fr', 'role'], ['#ft', 'topic']].forEach(function (p) { $(p[0]).addEventListener('change', function () { F[p[1]] = this.value; F.offset = 0; inbox(); }); });
+    var tq; $('#fq').addEventListener('input', function () { var v = this.value; clearTimeout(tq); tq = setTimeout(function () { F.q = v; F.offset = 0; inbox(); }, 300); });
+    $('#prev').addEventListener('click', function () { F.offset = Math.max(0, F.offset - 50); inbox(); });
+    $('#next').addEventListener('click', function () { F.offset += 50; inbox(); });
+  }
+  function refresh() { overview(); inbox(); }
+  function kpi(l, v, cls, sub) { return '<div class="card kpi ' + (cls || '') + '"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="small muted">' + esc(sub) + '</div>' : '') + '</div>'; }
+  function bars(series, key, lbl) {
+    if (!series || !series.length) return '<p class="muted small">Ingen data ennå.</p>';
+    var max = Math.max.apply(null, series.map(function (x) { return x.n; }).concat([1]));
+    return '<div class="bars" role="img" aria-label="' + esc(lbl) + '">' + series.map(function (x) { return '<div class="' + (x.n ? '' : 'z') + '" style="height:' + Math.max(1, Math.round(x.n / max * 100)) + '%" title="' + esc(x[key] + ': ' + x.n) + '"></div>'; }).join('') + '</div>' +
+      '<div class="axis"><span>' + esc(series[0][key]) + '</span><span>maks ' + n0(max) + '</span><span>' + esc(series[series.length - 1][key]) + '</span></div>';
+  }
+  function overview() {
+    rpc('owner_overview', { p_days: days }).then(function (o) {
+      var f = o.feedback, t = o.tracking, a = o.ai;
+      $('#gen').textContent = 'Oppdatert ' + fmtT(o.generated_at) + ' (norsk tid)';
+      $('#kpis').innerHTML = kpi('Åpne tilbakemeldinger', n0(f.open), f.new ? 'att' : '', n0(f.new) + ' nye') + kpi('Tilbakemeldinger, siste 7 dager', n0(f.last_7d)) +
+        kpi('Live-sporing nå', n0(t.active_now), t.active_now ? 'good' : '', n0(t.started_today) + ' startet i dag') + kpi('Sporinger i perioden', n0(t.in_period), '', n0(t.delivered_period) + ' levert, ' + n0(t.shipments_period) + ' sendinger') +
+        kpi('Samtaler med Spør Norload', n0(a.conversations_period), '', n0(a.messages_period) + ' spørsmål') + kpi('Saker fra AI', n0(a.tickets_period), a.tickets_period ? 'att' : '');
+      $('#fbChart').innerHTML = bars(f.per_day, 'd', 'Tilbakemeldinger per dag');
+      $('#trDay').innerHTML = bars(t.per_day, 'd', 'Sporinger per dag');
+      $('#trWeek').innerHTML = bars(t.per_week, 'w', 'Sporinger per uke');
+      var tops = f.top_topics || [], mx = Math.max.apply(null, tops.map(function (x) { return x.n; }).concat([1]));
+      $('#topics').innerHTML = tops.length ? tops.map(function (x) { return '<div class="hb"><span>' + esc(x.topic) + '</span><span class="t"><i style="width:' + Math.round(x.n / mx * 100) + '%"></i></span><span>' + n0(x.n) + '</span></div><div class="small muted" style="margin:-4px 0 6px">' + n0(x.open) + ' åpne, ' + n0(x.wishes) + ' ønsker</div>'; }).join('') : '<p class="muted small">Ingen tilbakemeldinger ennå.</p>';
+      $('#tops').innerHTML = (f.top_requests || []).length ? f.top_requests.map(function (x) { return '<div class="item"><div class="row"><span class="badge">+' + n0(x.similar) + ' lignende</span><span class="badge b-' + esc(x.category) + '">' + esc(x.category) + '</span><span class="small muted">' + esc(x.ticket) + ' · ' + esc(x.topic) + '</span></div><div class="small mt">' + esc(x.excerpt) + '</div></div>'; }).join('') : '<p class="muted small">Når flere ber om det samme, samles det her.</p>';
+      var ft = $('#ft'), cur = ft.value; ft.innerHTML = '<option value="">Alle temaer</option>' + ['bestilling', 'pris og gebyr', 'betaling', 'sporing', 'avvik og skade', 'konto og innlogging', 'oppdrag og sjåfør', 'app og ytelse', 'personvern', 'annet'].map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + x + '</option>'; }).join('');
+    }, fail);
+  }
+  function fail(e) { if (e && e.status === 401) return loginView({ t: 'Økten er utløpt. Logg inn på nytt.' }); main.insertAdjacentHTML('afterbegin', '<p class="err">Feil: ' + esc(e && e.message) + '</p>'); }
+  function inbox() {
+    var args = { p_status: F.status || null, p_category: F.category || null, p_role: F.role || null, p_topic: F.topic || null, p_q: F.q || null, p_limit: 50, p_offset: F.offset };
+    rpc('owner_feedback_list', args).then(function (r) {
+      $('#cnt').textContent = n0(r.total) + ' treff';
+      $('#prev').disabled = F.offset === 0; $('#next').disabled = F.offset + 50 >= r.total;
+      var box = $('#inbox');
+      box.innerHTML = r.items.length ? r.items.map(item).join('') : '<p class="muted">Ingen tilbakemeldinger med dette filteret.</p>';
+      r.items.forEach(function (x) { wire(box.querySelector('[data-id="' + x.id + '"]'), x); });
+    }, fail);
+  }
+  function item(x) {
+    var st = x.status === 'under arbeid' ? 'under' : x.status;
+    return '<div class="item" data-id="' + x.id + '"><div class="row sp"><div class="row"><strong>' + esc(x.ticket) + '</strong><span class="badge b-' + esc(st) + '">' + esc(x.status) + '</span><span class="badge b-' + esc(x.category) + '">' + esc(x.category) + '</span>' +
+      '<span class="badge">' + esc(x.topic) + '</span>' + (x.source === 'ai' ? '<span class="badge">fra Spør Norload</span>' : '') + (x.similar_count ? '<span class="badge">+' + x.similar_count + ' lignende</span>' : '') + (x.similar_to_ticket ? '<span class="small muted">ligner ' + esc(x.similar_to_ticket) + '</span>' : '') + '</div>' +
+      '<span class="small muted">' + fmtT(x.created_at) + '</span></div>' +
+      '<div class="msg">' + esc(x.message) + '</div>' +
+      '<div class="small muted">' + [x.role ? 'Rolle: ' + esc(x.role) : '', x.page ? 'Side: ' + esc(x.page) : '', x.app_version ? 'Versjon: ' + esc(x.app_version) : '', x.shipment_code ? 'Sending: ' + esc(x.shipment_code) : ''].filter(Boolean).join(' · ') +
+      (x.contact_email ? ' · <a href="mailto:' + esc(x.contact_email) + '?subject=' + encodeURIComponent('Norload ' + x.ticket) + '">' + esc(x.contact_email) + '</a>' : '') + '</div>' +
+      '<div class="row mt"><select data-st><option' + (x.status === 'ny' ? ' selected' : '') + '>ny</option><option' + (x.status === 'under arbeid' ? ' selected' : '') + '>under arbeid</option><option' + (x.status === 'løst' ? ' selected' : '') + '>løst</option><option' + (x.status === 'avvist' ? ' selected' : '') + '>avvist</option></select>' +
+      (x.screenshot ? '<button type="button" data-shot>Vis skjermbilde</button>' : '') + (x.source === 'ai' ? '<button type="button" data-conv>Vis samtalen</button>' : '') + '<button type="button" class="d" data-del>Slett</button></div>' +
+      '<textarea class="mt" data-note placeholder="Notat (bare for deg)">' + esc(x.owner_note || '') + '</textarea><div class="row"><button type="button" class="btn p" data-save>Lagre</button><span class="small" data-msg></span></div><div data-extra></div></div>';
+  }
+  function wire(n, x) {
+    if (!n) return;
+    var m = $('[data-msg]', n);
+    var upd = function (args) { m.textContent = 'Lagrer …'; rpc('owner_feedback_update', Object.assign({ p_id: x.id }, args)).then(function () { m.textContent = 'Lagret'; overview(); }, function (e) { m.innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }); };
+    $('[data-st]', n).addEventListener('change', function () { upd({ p_status: this.value }); });
+    $('[data-save]', n).addEventListener('click', function () { upd({ p_note: $('[data-note]', n).value }); });
+    var sh = $('[data-shot]', n); if (sh) sh.addEventListener('click', function () {
+      storage('object/sign/feedback-screenshots/' + x.screenshot, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 300 }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.signedURL) throw new Error(j.message || 'Fant ikke bildet'); $('[data-extra]', n).innerHTML = '<img class="shot" alt="Skjermbilde fra brukeren" src="' + esc(URL0 + '/storage/v1' + j.signedURL) + '">'; })
+        .catch(function (e) { $('[data-extra]', n).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+    });
+    var cv = $('[data-conv]', n); if (cv) cv.addEventListener('click', function () {
+      rpc('owner_ai_conversation', { p_ticket: x.ticket }).then(function (c) { $('[data-extra]', n).innerHTML = '<div class="conv">' + ((c || []).map(function (y) { return '<p><strong>' + (y.role === 'user' ? 'Bruker' : 'Norload') + ':</strong> ' + esc(y.content) + '</p>'; }).join('') || '<p class="muted">Samtalen er slettet (eldre enn 90 dager).</p>') + '</div>'; }, fail);
+    });
+    $('[data-del]', n).addEventListener('click', function () {
+      if (!confirm('Slette ' + x.ticket + ' for godt? Skjermbildet slettes også.')) return;
+      var p = x.screenshot ? storage('object/feedback-screenshots', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [x.screenshot] }) }) : Promise.resolve();
+      p.then(function () { return rpc('owner_feedback_delete', { p_id: x.id }); }).then(function () { n.remove(); overview(); }, fail);
+    });
+  }
+
+  /* ---------- oppstart: lenke fra e-post (#access_token=...) eller lagret økt ---------- */
+  var h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token')) { save({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: +h.get('expires_at') || Math.floor(Date.now() / 1000) + (+h.get('expires_in') || 3600) }); history.replaceState(null, '', location.pathname); }
+  else if (h.get('error_description')) { history.replaceState(null, '', location.pathname); loginView({ t: 'Lenken virket ikke: ' + h.get('error_description') }); }
+  if (!document.querySelector('.login')) { sess = load(); if (sess) start(); else loginView(); }
+})();
+</script>
+</body>
+</html>

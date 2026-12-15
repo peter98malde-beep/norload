@@ -21,10 +21,12 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Bare index.html publiseres
+      - name: Bare index.html (og den private driftssiden) publiseres
         run: |
           mkdir _site
           cp index.html _site/index.html
+          mkdir -p _site/drift-h2jasz
+          cp drift-h2jasz/index.html _site/drift-h2jasz/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
