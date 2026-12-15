@@ -1,0 +1,31 @@
+name: PNG-ikoner fra base64
+# GitHub-koblingen kan ikke laste opp binærfiler. PNG-ikonene ligger derfor som base64-tekst i icons-b64/,
+# og denne jobben dekoder dem og legger dem inn som ekte PNG-filer i repoet (icons/*.png og apple-touch-icon.png).
+on:
+  push:
+    branches: [main]
+    paths: ['icons-b64/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: icons
+  cancel-in-progress: false
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dekod PNG-ikoner og legg dem inn i repoet
+        run: |
+          mkdir -p icons
+          for f in icons-b64/*.png.b64; do
+            n=$(basename "$f" .b64)
+            if [ "$n" = "apple-touch-icon.png" ]; then base64 -d "$f" > apple-touch-icon.png; else base64 -d "$f" > "icons/$n"; fi
+          done
+          git add icons/*.png apple-touch-icon.png
+          if git diff --cached --quiet; then echo "Ingen endring i PNG-ikonene"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "PNG-ikoner dekodet fra icons-b64 (automatisk)"
+          git push
