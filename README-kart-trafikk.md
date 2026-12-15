@@ -2,67 +2,73 @@
 
 Sist oppdatert 15. desember 2026.
 
-## Hva appen bruker nå
+## Hva er koblet til nå
 
 | Del | Tjeneste | Lisens / vilkår | Grenser |
 |---|---|---|---|
-| Grunnkart (vektor) | OpenFreeMap (tiles.openfreemap.org), data fra OpenStreetMap | Gratis, ingen nøkkel. Data: ODbL. Kildehenvisning «© OpenStreetMap-bidragsytere, OpenFreeMap» vises i kartet | Ingen SLA (leveres «som det er») |
-| Kartmotor | MapLibre GL JS 5.24.2, bakt inn i index.html (ingen CDN) | BSD-3 | ca. 1,06 MB ukomprimert / ca. 280 kB gzip |
-| Satellitt | EOX Sentinel-2 cloudless **2016** (tiles.maps.eox.at) | CC BY 4.0, kommersiell bruk tillatt med kildehenvisning | Rimelig bruk, ingen SLA. Nyere årganger (2018+) krever betalt lisens |
-| Terreng | Kartverket topo (cache.kartverket.no) | CC BY 4.0, «© Kartverket» | Rimelig bruk |
-| Kjørerute | FOSSGIS Valhalla (valhalla1.openstreetmap.de), lastebilprofil med høyde/bredde/lengde/vekt per bilklasse | Gratis demotjeneste | **Bare testfase**: maks 1 forespørsel/sek, lavt volum, ikke tillatt for nettsteder med mye trafikk, kommersiell bruk bare hvis det ikke er en vesentlig del av tjenesten |
-| Reserve-rute | OSRM-demo (router.project-osrm.org), bilprofil | Demotjeneste | Ikke for produksjon |
-| Siste reserve | Appens eget veinett | – | Viser «Anslag uten veidata» |
+| Grunnkart (vektor) | OpenFreeMap (tiles.openfreemap.org), data fra OpenStreetMap | Gratis, ingen nøkkel. ODbL. Kreditt «© OpenStreetMap-bidragsytere, OpenFreeMap» vises i kartet | Ingen SLA |
+| Kartmotor | MapLibre GL JS 5.24.2, bakt inn i index.html | BSD-3 | ca. 1,06 MB / ca. 280 kB gzip |
+| Satellitt | EOX Sentinel-2 cloudless **2016** | CC BY 4.0, kommersiell bruk med kreditt | Rimelig bruk. Nyere årganger krever betalt lisens |
+| Terreng | Kartverket topo | CC BY 4.0, «© Kartverket» | Rimelig bruk |
+| **Kjørerute (primær)** | **TomTom Routing API** med lastebilparametere (vekt, akseltrykk, lengde, bredde, høyde, maks fart) og **live trafikk**, via Edge Function `norload-route` | TomTom-vilkår. Nøkkelen ligger i Supabase Vault, aldri i appen. Kreditt «Rute og trafikk: TomTom» vises | Se kvoter under |
+| Kjørerute (reserve 1) | FOSSGIS Valhalla (valhalla1.openstreetmap.de) | Gratis demotjeneste | **Bare testfase**: maks 1 forespørsel/sek, lavt volum |
+| Kjørerute (reserve 2) | OSRM-demo | Demotjeneste | Ikke for produksjon |
+| Kjørerute (siste reserve) | Appens eget veinett | – | Viser «Anslag uten veidata» |
+| **Trafikkmeldinger** | **Statens vegvesen**, åpen WFS (DATEX II 3.1 SituationSimple, GeoJSON) – ingen innlogging | Norsk lisens for offentlige data (NLOD) | Hentes server-side, 5 min lager |
+| Trafikkmeldinger | **TomTom Traffic Incident Details v5** | TomTom-vilkår | 30 min lager per område |
 
-Appen henter bare ruter som vises i et kart (bestilling, sending som spores, sjåførens neste etappe), én i sekundet, maks 80 per økt, og lagrer dem 7 dager på enheten. Alt er samlet i én funksjon, `routeProvider()` i `patches/rute.client.js`. Den byttes til en betalt leverandør via en Edge Function når dere går i drift.
+Alle ruter går gjennom én funksjon, `routeProvider()` i `patches/rute.client.js`. Rekkefølge: TomTom → Valhalla → OSRM → eget veinett.
 
-**Før lansering må kjøreruten flyttes fra FOSSGIS til en betalt eller egen tjeneste** (TomTom/HERE med trafikk, eller egen Valhalla-server).
+## Slik er nøkkelen lagret
 
-## 1. Trafikkmeldinger fra Statens vegvesen (DATEX II), gratis
+- TomTom-nøkkelen (app «Norload», ID 2c8e9a27-…) ligger **kryptert i Supabase Vault** (`vault.secrets`, navn `TOMTOM_API_KEY`) i prosjekt `jugvmoaiohzmjhdjkpbd`.
+- Den leses bare av Edge Functions med service role, via `public.norload_get_secret()`. Funksjonen er sperret for `anon` og `authenticated` (testet: anonym kall gir «permission denied»). Tabellene `traffic_cache`, `api_budget` og `api_rate` har RLS på og ingen tilgang for anon.
+- Nøkkelen står ikke i index.html, repoet, skjermbilder eller APK-en. Nettleseren snakker bare med `norload-route` og `norload-traffic`; TomTom-adressen står ikke i sikkerhetspolicyen.
+- Bytte nøkkel (Supabase → SQL Editor): `select vault.update_secret((select id from vault.secrets where name='TOMTOM_API_KEY'), 'NY-NØKKEL');`
+- Nøkkelen ble satt inn med et SQL-kall via Supabase-koblingen. Roter den gjerne i TomTom-dashboardet og bytt som over når alt er satt opp, siden kallet kan ligge i Supabase sine spørringslogger.
 
-Dette gir stengte veier, veiarbeid, ferjeavvik og fjelloverganger. Stengte punkter sendes som «unngå»-områder til ruteberegningen, og kartet viser «Omkjøring: +X min».
+## Kvoter og vern mot misbruk
 
-1. Gå til https://www.vegvesen.no/fag/teknologi/apne-data/et-utvalg-apne-data/hva-er-datex/bestille-tilgang-til-datex/
-2. Fyll ut bestillingsskjemaet (navn, firma, e-post, hva dataene skal brukes til, for eksempel «Ruteplanlegging og varsling for godstransport i appen Norload»).
-3. Du får brukernavn og passord på e-post. De er personlige og skal ikke deles.
-4. Legg dem inn i Supabase: Project `jugvmoaiohzmjhdjkpbd` → Edge Functions → Secrets (eller `supabase secrets set`):
-   - `DATEX_USER` = brukernavnet
-   - `DATEX_PASS` = passordet
-5. Ferdig. Funksjonen `norload-traffic` slår seg på av seg selv (lager i 5 min). Uten secrets svarer den `{"enabled": false}` og appen virker som før.
+TomTom gratiskvoter per måned (docs.tomtom.com/pricing, lest 15.12.2026): Routing 20 000, Traffic Incident Details 2 500, Matrix 2 500, kartfliser 200 000. Evaluation-nøkler kan ha egne vilkår; sjekk i TomTom-dashboardet.
 
-## 2. Trafikk fra TomTom (gratisnøkkel)
+| Funksjon | Vern | Maks |
+|---|---|---|
+| `norload-route` | Bare Norloads opphav (github.io, localhost, capacitor), maks 40 nye ruter per time per IP, **450 nye ruter per døgn totalt** (ca. 13 500 i måneden), 10 min lager per rute, maks 1 300 km luftlinje, bare Norge | Under 20 000 |
+| `norload-traffic` | 30 min lager per rutenett (1,5° × 0,9°, under TomToms grense på 10 000 km²), **60 TomTom-kall per døgn** (ca. 1 800 i måneden), 30 kall/time per IP, 240 forespørsler/time per IP totalt. Over budsjett: siste lagrede svar | Under 2 500 |
 
-1. Lag konto på https://developer.tomtom.com (ingen kredittkort for gratiskvoten).
-2. Dashboard → Keys → lag en nøkkel med Traffic API og Routing API.
-3. Legg inn i Supabase Secrets:
-   - `TRAFFIC_PROVIDER` = `tomtom`
-   - `TRAFFIC_API_KEY` = nøkkelen
-4. Gratiskvoter per måned (docs.tomtom.com/pricing, lest 15.12.2026): Traffic Incident Details 2 500, Routing med trafikk 20 000, Matrix 2 500, kartfliser 200 000. Funksjonen lagrer hendelser i 30 min når TomTom er på, for å holde seg under 2 500.
+Går TomTom tom eller ned, bruker appen Valhalla/OSRM/eget veinett automatisk og prøver TomTom igjen etter 3 til 30 minutter.
 
-## 3. Trafikk fra HERE (alternativ)
+## Trafikkmeldinger fra Statens vegvesen
 
-1. Lag konto på https://platform.here.com (Base Plan).
-2. Access Manager → Apps → lag en app → API Keys → lag en nøkkel.
-3. Supabase Secrets: `TRAFFIC_PROVIDER` = `here`, `TRAFFIC_API_KEY` = nøkkelen.
-4. Prisene for HERE kunne ikke leses automatisk. Sjekk gratiskvoten på https://www.here.com/get-started/pricing før du tar den i bruk.
+- Kilde: åpen WFS `https://ogckart-sn1.atlas.vegvesen.no/datex_3_1/ows` (typeName `datex_3_1:SituationSimple`). Ingen innlogging eller DATEX-bruker trengs. Dokumentasjon: git.vegvesen.no/projects/DATEX2/repos/datex2-spesifications (WFS/WMS-dokumentet), lisens NLOD.
+- Dataportalen (dataut.vegvesen.no) lenken til «Trafikkmeldinger» peker på DATEX-dokumentasjonen. Selve DATEX-serveren (pull med brukernavn og passord) krever bestilling, men WFS-en er åpen. Vi bruker WFS.
+- Vilkår som følges: informasjon endres ikke og tekster oversettes ikke (norsk tekst vises ordrett, linjedeling skjer bare på tegnet |); koder fra DATEX (for eksempel `roadClosed`) vises med en fast kode-til-norsk-tabell i `norload-traffic`; **«Kilde: Statens vegvesen»** vises i hver melding (popup og liste) og i kartkreditten når meldinger vises.
+- Vegvesen ber om at de som bruker WFS-en gir beskjed på e-post til **datex@vegvesen.no** (så de kan varsle om endringer). Det er ikke sendt ennå; send en kort melding fra Norload-adressen.
+- Aktiv akkurat nå avgjøres av `activePeriods` (flere perioder per melding) eller start/slutt. Vei regnes som stengt bare ved `roadClosed` eller `closedPermanentlyForTheWinter` og bare når stengingen ikke er begrenset til bestemte kjøretøy («gjelder for …»). Korte stengninger og lysregulering vises, men ruter unngår dem ikke.
+
+## Omkjøring
+
+1. Ruten hentes (TomTom tar hensyn til live trafikk selv).
+2. Ligger et stengt vegstrekk (Vegvesen eller TomTom) innen 200 m fra ruten, beregnes ruten på nytt med et unngå-område rundt strekket (TomTom `avoidAreas`, Valhalla `exclude_polygons`).
+3. Kartet viser «Omkjøring: +X min» (ny tid minus tid gjennom stengingen). Uten stenging, men med kø: «Kø/forsinkelse: +X min» fra TomTom. Tiden vises som «inkl. trafikk».
 
 ## Edge Functions (Supabase, verify_jwt av)
 
 | Funksjon | Hva | Kilde |
 |---|---|---|
-| `norload-traffic` | GET. Svarer `{enabled, sources, incidents:[{id,lat,lon,type,closed,text,src}]}` | `supabase-extra/functions/norload-traffic/index.ts` |
-| `norload-media` | GET: liste over bilder. POST: last opp eller slett profilbilde/logo | `supabase-extra/functions/norload-media/index.ts` |
-| `norload-ai` | Hjelpesenteret (uendret, ny FAQ) | `support/supabase/functions/norload-ai/` |
+| `norload-route` | POST {a, b, cls, avoid}. TomTom-rute med trafikk | `supabase-extra/functions/norload-route` |
+| `norload-traffic` | GET ?bbox=… Vegvesen + TomTom-meldinger | `supabase-extra/functions/norload-traffic` |
+| `norload-media` | Profilbilder/logoer | `supabase-extra/functions/norload-media` |
+| `norload-ai` | Hjelpesenteret | `support/supabase/functions/norload-ai/` |
 
 ## Profilbilder og logoer
 
-- Bilder lagres i Supabase Storage, bucket `norload-media`. Den er offentlig lesbar, tar bare JPEG/PNG og maks 256 kB per fil (funksjonen godtar maks 200 kB).
-- Opplasting går bare via `norload-media`, som bruker service role. Grenser: Norloads egne adresser, 20 opplastinger per time per IP og 300 per døgn totalt. Tabellene `media_index` og `media_log` har RLS på og ingen tilgang for anon.
-- **Begrensning:** appen har ingen ekte innlogging ennå, så hvem som helst med appen kan bytte bildet for et navn eller firma. Dette rettes når BankID/Vipps er på plass (eierskap per bruker).
-- Uten nett vises den lokale kopien på enheten.
+- Supabase Storage, bucket `norload-media` (offentlig lesing, JPEG/PNG, maks 256 kB). Opplasting bare via `norload-media` (service role), 20 per time per IP og 300 per døgn.
+- **Begrensning:** ingen ekte innlogging ennå, så hvem som helst med appen kan bytte bildet for et navn eller firma. Rettes når BankID/Vipps er på plass.
 
 ## Kjente begrensninger
 
-- Kartet vises rett ovenfra (ingen tilt). 3D-bygg er med fra zoom 15, men vises ovenfra fordi ruter og biler tegnes i et flatt lag over.
-- Nærmeste bil og pris bruker ekte kjøreavstand når ruten er hentet. Før det, og for biler som ikke vises i kart, brukes appens eget veinett.
-- Org.nr. for Norload og transportørene er plassholdere og vises ikke på kvitteringer eller transportørkort.
+- Kartet vises rett ovenfra. 3D-bygg fra zoom 15, men ruter og biler ligger i et flatt lag.
+- Nærmeste bil og pris bruker ekte kjøreavstand når ruten er hentet; ellers eget veinett.
+- Trafikkmeldinger hentes for utsnittet som vises (maks 4 TomTom-celler per forespørsel). Er kartet zoomet langt ut med en rute, vises bare meldinger innen 2 km fra ruten.
+- Org.nr. for Norload og transportørene er plassholdere og vises ikke på kvitteringer.
