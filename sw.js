@@ -6,8 +6,8 @@
 const VERSION = 'v1';
 const CACHE = 'norload-shell-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png'];
-const STATIC = /\/(manifest\.webmanifest|apple-touch-icon\.png|icons\/[\w.-]+\.png)$/;
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png', './icons/icon.svg', './icons/icon-maskable.svg', './apple-touch-icon.svg'];
+const STATIC = /\/(manifest\.webmanifest|apple-touch-icon\.(png|svg)|icons\/[\w.-]+\.(png|svg))$/;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));

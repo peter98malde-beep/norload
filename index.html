@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#163a6b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Norload">
@@ -16,7 +17,7 @@
 <meta name="application-name" content="Norload">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-KQB74sZPl6WWOXiwAC+ZRFv/CN1D1mrOKg/8TSfoikc=' 'sha256-0wHRlUiOS/mTxyorAosWw6UNrj5vVltzinrFDQpj9Xc='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-KQB74sZPl6WWOXiwAC+ZRFv/CN1D1mrOKg/8TSfoikc=' 'sha256-r/VU1AavOs59/lHKkKD2+Jk7/Y3t2jV8s7Ta8za75BU='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Norload">
 <meta property="og:locale" content="nb_NO">
@@ -7937,7 +7938,7 @@ const pulse = setInterval(tick, 1000);
     if (document.querySelector('.pwa-hint')) return;
     var d = document.createElement('div');
     d.className = 'pwa-hint'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Legg Norload på hjemskjermen');
-    d.innerHTML = '<img src="apple-touch-icon.png" alt="" width="40" height="40"><div><b>Legg Norload på hjemskjermen</b><p>Trykk på Del <svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg> nederst i Safari, og velg «Legg til på Hjem-skjerm». Da åpnes Norload i fullskjerm, uten nettleser.</p></div><button type="button" class="pwa-x" aria-label="Lukk tipset">×</button>';
+    d.innerHTML = '<img src="apple-touch-icon.svg" alt="" width="40" height="40"><div><b>Legg Norload på hjemskjermen</b><p>Trykk på Del <svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg> nederst i Safari, og velg «Legg til på Hjem-skjerm». Da åpnes Norload i fullskjerm, uten nettleser.</p></div><button type="button" class="pwa-x" aria-label="Lukk tipset">×</button>';
     d.querySelector('.pwa-x').addEventListener('click', function () { d.remove(); });
     document.body.appendChild(d);
     try { localStorage.setItem(KEY, String(Date.now())); } catch (x) {}
