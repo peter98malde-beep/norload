@@ -3,13 +3,20 @@
 <head>
 <!-- Norload -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Norload – billigere frakt med biler som allerede kjører</title>
 <meta name="description" content="Send frakt med biler som allerede kjører ruten. Lavere pris, mindre CO₂ og én samlet EHF-faktura. Se ledige tilbud fra godkjente transportfirma på sekunder.">
 <meta name="theme-color" content="#163a6b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Norload">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="Norload">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-4jQ+sMIQFE8Gd60b18V2ETuOR1Y5L9/C7mhh7b0hA8A='; style-src 'unsafe-inline'; img-src data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src blob:; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XUkxiSwYj3vMOoFLwj2kEnoW9AO39EGsGEhvISnFiNM=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-HnBK9vLm9nOKKX8Lwe2oATheaxeENP2YZWJ4VHAhxzw=' 'sha256-KQB74sZPl6WWOXiwAC+ZRFv/CN1D1mrOKg/8TSfoikc=' 'sha256-0wHRlUiOS/mTxyorAosWw6UNrj5vVltzinrFDQpj9Xc='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://cache.kartverket.no https://tiles.maps.eox.at https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Norload">
 <meta property="og:locale" content="nb_NO">
@@ -988,6 +995,31 @@ return maplibregl$1;
 
 </script>
 <script>!function(){var h=location.hash;document.documentElement.className='js'+(h.length>1&&h!=='#hjem'?' deep':'');addEventListener('submit',function(e){if(!window.__nlReady)e.preventDefault()},true)}()</script>
+<style id="pwa-css">
+/* PWA / hjemskjerm: hold toppfelt og bunnfaner unna hakk og hjemindikator (viewport-fit=cover) */
+#topbar{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.netbar{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+@media (max-width:760px){
+  .tabbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .actbar{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
+  .tabbed #view{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .acted #view{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+#sheet-wrap{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+/* Tips: «Legg Norload på hjemskjermen» (bare iOS Safari, ikke i hjemskjerm-appen) */
+.pwa-hint{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(76px + env(safe-area-inset-top,0px));z-index:60;max-width:420px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#0f1d33);border:1px solid var(--line,#dbe2ec);box-shadow:0 12px 32px rgba(10,25,50,.18);font-size:14px;line-height:1.4}
+.pwa-hint img{width:40px;height:40px;border-radius:9px;flex:none}
+.pwa-hint b{display:block;font-size:15px;margin-bottom:2px}
+.pwa-hint p{margin:0;color:var(--muted,#4b5a70)}
+.pwa-hint .pwa-x{flex:none;margin:-4px -4px 0 auto;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--muted,#4b5a70);font-size:22px;line-height:1;cursor:pointer}
+.pwa-hint .shr{display:inline-block;vertical-align:-3px;width:16px;height:16px}
+</style>
+<style id="helpbtn-css">
+.tb-help{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--fjord-ink);font:600 15px/1 var(--f);cursor:pointer}
+.tb-help:hover{background:var(--fjord-soft)}
+.tb-help svg{width:20px;height:20px;flex:none}
+@media (max-width:760px){.tb-help{padding:0;width:44px}.tb-help span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.tb-right{gap:6px}}
+</style>
 </head>
 <body>
 <button class="skip" type="button" data-act="skip">Hopp til innholdet</button>
@@ -3392,7 +3424,7 @@ function topbar() {
   const right = s
     ? `<button class="who" data-act="userMenu" aria-label="Brukermeny">${topAv(p.name)}<span class="wn"><b>${esc(p.name)}</b><small>${esc(p.org ? orgName(p.org) + ', ' : '')}${esc(p.label)}</small></span></button>`
     : `<button class="btn btn-ghost" data-act="nav" data-to="bruker">Logg inn</button><button class="btn btn-g hide-m" data-act="nav" data-to="send">Send frakt</button>`;
-  $('#topbar').innerHTML = `<div class="wrap tb"><button class="logo" data-act="nav" data-to="hjem" aria-label="Norload, til forsiden">${LOGO}<span class="wm">Norload</span></button>${nav}<div class="tb-right">${right}</div></div>`;
+  $('#topbar').innerHTML = `<div class="wrap tb"><button class="logo" data-act="nav" data-to="hjem" aria-label="Norload, til forsiden">${LOGO}<span class="wm">Norload</span></button>${nav}<div class="tb-right"><button type="button" class="tb-help" data-act="nlsHelp" aria-haspopup="dialog" aria-label="Hjelp og tilbakemelding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button>${right}</div></div>`;
 }
 function appShell(r, inner, opts = {}) {
   const def = ROUTES[r], p = PERSONAS[S.session.role], cur = S.tab[r];
@@ -7861,7 +7893,8 @@ window.addEventListener('hashchange', () => { if (!$('#sheet-wrap').classList.co
 /* Forsiden ligger ferdig i HTML-en for søkemotorer og rask visning. Her tar appen over.
    På forsiden bookes eksempeloppdragene etterpå, i små biter. Andre sider får dem med en gang (se render). */
 { const tk = NLG && NLG.linkToken(); if (tk && /^[0-9a-f]{48}$/.test(tk)) { S.liveLink = { tok: tk }; history.replaceState(null, '', location.pathname + location.search + '#spor'); } }
-if (window.NorloadSupport) { NorloadSupport.init({ appVersion: 'web-20261215', getRole: () => (S.session && S.session.role) || 'gjest', getPage: () => location.hash || '#', getShipmentCode: () => (S.current && /^[A-Z]{2,4}-[A-Z0-9]{1,16}$/.test(S.current) ? S.current : null) }); ACT.nlsFeedback = () => NorloadSupport.openFeedback(); ACT.nlsHelp = () => NorloadSupport.openHelp(); }
+if (window.NorloadSupport) { NorloadSupport.init({ fab: false, appVersion: 'web-20261215', getRole: () => (S.session && S.session.role) || 'gjest', getPage: () => location.hash || '#', getShipmentCode: () => (S.current && /^[A-Z]{2,4}-[A-Z0-9]{1,16}$/.test(S.current) ? S.current : null) }); ACT.nlsHelp = () => { if (window.NorloadSupport) NorloadSupport.open(); };
+ACT.nlsFeedback = () => NorloadSupport.openFeedback(); ACT.nlsHelp = () => NorloadSupport.openHelp(); }
 $('#view').removeAttribute('data-pre');
 { const v = document.getElementById('view'), fixH1 = () => { if (v.querySelector('h1')) return; const t = v.querySelector('.page-h h2') || v.querySelector('h2'), h = document.createElement('h1'); h.className = 'sr'; h.textContent = (t ? t.textContent.trim() : '') || document.title.replace(/ – Norload$/, ''); v.prepend(h); }; new MutationObserver(fixH1).observe(v, { childList: true }); }
 render();
@@ -7871,6 +7904,47 @@ const pulse = setInterval(tick, 1000);
 
 
 }
+</script>
+<script>
+(function () {
+  'use strict';
+  var nav = window.navigator, loc = window.location;
+  var standalone = nav.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (standalone) document.documentElement.classList.add('pwa-standalone');
+  var native = !!window.Capacitor || /^(capacitor|ionic|file):$/.test(loc.protocol) || !!document.querySelector('meta[name="norload-native-build"]');
+  /* Service worker: ikke i den native Capacitor-appen */
+  if (!native && 'serviceWorker' in nav && (loc.protocol === 'https:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      nav.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+  /* Eksterne lenker i hjemskjerm-appen: åpne utenfor appen, så man ikke blir stående uten vei tilbake */
+  document.addEventListener('click', function (e) {
+    if (!standalone) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var u; try { u = new URL(a.href, loc.href); } catch (x) { return; }
+    if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin !== loc.origin) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  }, true);
+  /* Tips om hjemskjerm: iPhone/iPad i Safari, ikke allerede på hjemskjermen, vises én gang */
+  var ua = nav.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  var otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua);
+  if (!ios || otherBrowser || standalone || native) return;
+  var KEY = 'nl_pwa_hint';
+  try { if (localStorage.getItem(KEY)) return; } catch (x) { return; }
+  function show() {
+    if (document.querySelector('.pwa-hint')) return;
+    var d = document.createElement('div');
+    d.className = 'pwa-hint'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Legg Norload på hjemskjermen');
+    d.innerHTML = '<img src="apple-touch-icon.png" alt="" width="40" height="40"><div><b>Legg Norload på hjemskjermen</b><p>Trykk på Del <svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg> nederst i Safari, og velg «Legg til på Hjem-skjerm». Da åpnes Norload i fullskjerm, uten nettleser.</p></div><button type="button" class="pwa-x" aria-label="Lukk tipset">×</button>';
+    d.querySelector('.pwa-x').addEventListener('click', function () { d.remove(); });
+    document.body.appendChild(d);
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (x) {}
+  }
+  function later() { setTimeout(show, 2500); }
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+})();
 </script>
 </body>
 </html>
