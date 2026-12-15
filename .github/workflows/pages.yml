@@ -27,6 +27,17 @@ jobs:
           cp index.html _site/index.html
           mkdir -p _site/drift-h2jasz
           cp drift-h2jasz/index.html _site/drift-h2jasz/index.html
+      - name: PWA-filer (manifest, service worker, ikoner) og PNG-ikoner dekodet fra base64
+        run: |
+          for f in manifest.webmanifest sw.js apple-touch-icon.svg; do if [ -f "$f" ]; then cp "$f" _site/; fi; done
+          mkdir -p _site/icons
+          cp icons/*.svg _site/icons/ 2>/dev/null || true
+          for f in icons-b64/*.png.b64; do
+            if [ ! -f "$f" ]; then continue; fi
+            n=$(basename "$f" .b64)
+            if [ "$n" = "apple-touch-icon.png" ]; then base64 -d "$f" > _site/apple-touch-icon.png; else base64 -d "$f" > "_site/icons/$n"; fi
+          done
+          ls -la _site _site/icons
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
