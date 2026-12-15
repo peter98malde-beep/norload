@@ -1,0 +1,1000 @@
+[... earlier output omitted: 5315 lines, 727740 characters dropped from the start ...]
+    const P = weekProposals('c1'), T = P.tours[0];
+    if (T) { takeTour(T); n += T.seq.length; continue; }
+    const f = P.fills[0]; if (!f) break;
+    if (assignWeek(f.o, f.c, 'Lagt inn av trafikkleder')) n++;
+  }
+  toast(n ? `${plural(n, 'oppdrag', 'oppdrag')} er lagt inn. Kundene har fått dag og tid.` : 'Ingen forslag passer lenger'); rerender();
+};
+
+/* ---------- Kjøregrenser: firmaet bestemmer hvor lenge og hvor langt bilene kjører ---------- */
+function limitsCard(car) {
+  const L = limOf(CAR(car));
+  const sel = (k, lbl, opts) => `<div><label class="lbl" for="lim-${k}">${lbl}</label><select class="inp" id="lim-${k}" data-chg="limSet" data-k="${k}">${opts.map(([v, t]) => `<option value="${v}" ${+L[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  return `<div class="card stack" id="kjoregrenser"><div><h3>Kjøregrenser</h3><p class="muted small" style="margin-top:4px">Norload foreslår og godtar bare oppdrag og rundturer innenfor disse grensene. Kjøre- og hviletidsreglene sjekkes i tillegg for hver sjåfør.</p></div>
+    <div class="grid2 fgrid">
+      ${sel('drive', 'Maks kjøretid per dag', [[0, 'Lovens grense (9 t)'], [480, '8 timer'], [420, '7 timer'], [360, '6 timer']])}
+      ${sel('work', 'Maks arbeidsdag, fra start til siste stopp', [[480, '8 timer'], [540, '9 timer'], [600, '10 timer'], [660, '11 timer'], [720, '12 timer'], [780, '13 timer']])}
+      ${sel('home', 'Ferdig senest', [[960, 'kl. 16'], [1020, 'kl. 17'], [1080, 'kl. 18'], [1140, 'kl. 19'], [1200, 'kl. 20'], [1260, 'kl. 21'], [1320, 'kl. 22']])}
+      ${sel('nights', 'Netter borte per tur', [[0, 'Ingen, hjem hver dag'], [1, '1 natt'], [2, '2 netter'], [3, '3 netter']])}
+      ${sel('radius', 'Maks avstand fra bilens base', [[0, 'Ingen grense'], [50, '50 km'], [100, '100 km'], [200, '200 km'], [400, '400 km']])}
+    </div>
+    <div><span class="lbl" id="lim-days-l">Dager bilene kan kjøre oppdrag fra Norload</span><div class="daychips" role="group" aria-labelledby="lim-days-l">${[1, 2, 3, 4, 5, 6, 0].map(wd => `<button type="button" class="daychip ${L.days.includes(wd) ? 'on' : ''}" aria-pressed="${L.days.includes(wd)}" data-act="limDay" data-wd="${wd}">${WD[wd].slice(0, 3)}</button>`).join('')}</div></div>
+    <label class="chk"><input type="checkbox" data-chg="limSet" data-k="week" ${L.week ? 'checked' : ''}><span>Ta imot oppdrag «innen en uke»<br><span class="muted small">Norload legger dem på turer dere kjører uansett, eller foreslår rundturer med returlast på ledige dager.</span></span></label>
+    <p class="note">Gjelder alle biler i ${esc(CAR(car).name)}. Kundene, også privatpersoner som sender, legger ikke inn noe her.</p></div>`;
+}
+const limObj = car => CAR(car).lim || (CAR(car).lim = { ...LIM0 });
+CHG.limSet = t => {
+  const L = limObj('c1'), k = t.dataset.k;
+  if (k === 'week') L.week = t.checked; else L[k] = Math.max(0, Math.round(+t.value || 0));
+  log(`Kjøregrenser endret: ${limTxt(limOf(CAR('c1'))).join(', ')}${L.week ? '' : ', tar ikke oppdrag innen en uke'}`, S.session.name); rerender();
+};
+ACT.limDay = t => {
+  const L = limObj('c1'), wd = +t.dataset.wd;
+  L.days = L.days.includes(wd) ? L.days.filter(x => x !== wd) : [...L.days, wd];
+  log(`Kjøredager for Norload: ${dayRange(L.days)}`, S.session.name); rerender();
+};
+
+/* Sjåføren ser oppdragene som er planlagt resten av uka */
+function driverWeek(v) {
+  const rows = [];
+  for (let d = 1; d <= WEEKN; d++) {
+    const segs = (S.week.plans[v.id] || {})[d]; if (!segs) continue;
+    const ids = [...new Set(segs.flatMap(onBoard))].map(ORD).filter(Boolean); if (ids.length) rows.push([d, ids, segs.find(s => s.night)]);
+  }
+  return `<div class="card"><h3>Resten av uka</h3>${rows.length ? `<div class="list" style="margin-top:6px">${rows.map(([d, os]) => `<div class="li"><span><b>${esc(ucf(dayFull(d)))}</b>${os.map(o => `<span class="small" style="display:block">Kl. ${clk(o.plan.pickupAt)}: ${routeTxt(o)}, ${esc(goodsTxt(o))}</span>`).join('')}</span><span class="tag nl" style="align-self:flex-start">${os.length} fra Norload</span></div>`).join('')}</div>` : '<p class="muted small" style="margin-top:4px">Ingen oppdrag fra Norload er planlagt resten av uka ennå.</p>'}</div>`;
+}
+
+/* Bestilling: tidligste henting og seneste levering */
+function weekWin(d) {
+  const w = d.week, opt = (a, b, v) => { let s = ''; for (let k = a; k <= b; k++) s += `<option value="${k}" ${k === v ? 'selected' : ''}>${k <= 1 ? ucf(dayLbl(k)) : esc(ucf(dayShort(k)))}</option>`; return s; };
+  return `<div class="weekwin"><div class="grid2 keep2 fgrid"><div><label class="lbl" for="wk-from">Tidligst henting</label><select class="inp" id="wk-from" data-chg="wkWin" data-k="from">${opt(0, WEEKN - 1, w.from)}</select></div><div><label class="lbl" for="wk-to">Senest levert</label><select class="inp" id="wk-to" data-chg="wkWin" data-k="to">${opt(w.from, WEEKN, w.to)}</select></div></div><p class="note">Norload velger dagen der en bil likevel kjører ruten. Du får beskjed dagen før med tidsvindu på en time.</p></div>`;
+}
+CHG.wkWin = t => {
+  const w = S.draft.week, v = +t.value, id = t.id;
+  if (t.dataset.k === 'from') { w.from = v; if (w.to < v) w.to = v; } else w.to = Math.max(v, w.from);
+  S.draft.offer = ''; sendRefresh(); const el = $('#' + id); if (el) el.focus();
+};
+
+/* ---------- Varsler og sporing ----------
+   Kunden følger sendingen i appen og får varsel der: før bilen kommer, når sendingen er lastet på bilen, og når den er levert.
+   Mottakeren trenger ikke appen, og får SMS med sporingslenke. Tiden regnes fra bilens posisjon og planen, og ny tid sendes
+   hvis bilen blir forsinket eller tar med mer last. Bedrifter kan varsle lageret og varemottaket. */
+const LEADS = [[15, '15 min'], [30, '30 min'], [60, '1 time'], [120, '2 timer']], QUIET = 420; /* Ingen varsler før kl. 07 */
+const leadTxt = m => (LEADS.find(x => x[0] === m) || [0, hm(m)])[1];
+S.notify = {
+  p: { pick: 60, drop: 60, day: true, near: true, push: true, sms: false, mail: false, rsms: true },
+  biz: { pick: 30, drop: 30, day: true, near: true, push: true, sms: false, mail: true, rsms: true, hook: true, inbound: true, inLead: 30,
+    team: [{ id: 't1', name: 'Lager Sandnes', tel: '415 55 010', pick: true, drop: true }, { id: 't2', name: 'Butikk Sandnes', tel: '415 55 020', pick: false, drop: true }] }
+};
+function ntfDefaults(sh) { const D = sh === 'p' ? S.notify.p : S.notify.biz; return { pick: D.pick, drop: D.drop, day: D.day, near: D.near, push: D.push, sms: D.sms, mail: D.mail, rsms: D.rsms, replies: [], moved: [] }; }
+/* Hvordan avsenderen får varsler. Sporingen i appen er der alltid. */
+const ntfCh = N => [N.push && 'i appen', N.sms && 'på SMS', N.mail && 'på e-post'].filter(Boolean);
+const chTxt = N => ntfCh(N).join(' og ') || 'her i appen';
+const win1 = t => { const a = Math.round((t - 30) / 15) * 15; return [a, a + 60]; };
+const recBiz = o => /varemottak|lager|\bAS\b/i.test((o.recipient && o.recipient.name) || '');
+const ntfWhen = x => { const d = Math.floor(x.abs / 1440), t = x.abs - d * 1440; return d > 0 ? `${dayShort(d)}, kl. ${clk(t)}` : `kl. ${clk(t)}`; };
+/* Ny tid: mer enn 10 minutter endring gir nytt varsel til kunden og mottakeren */
+function etaMoved(o, p0, d0, why) {
+  if (!o.ntf || p0 == null || d0 == null || !o.plan) return;
+  const dp = Math.round(o.plan.pickupAt - p0), dd = Math.round(o.plan.deliverAt - d0);
+  if (Math.abs(dp) < 10 && Math.abs(dd) < 10) return;
+  o.ntf.moved.push({ at: NOW, pick: o.status === 'picked' || Math.abs(dp) < 10 ? null : [p0, o.plan.pickupAt], drop: [d0, o.plan.deliverAt], why });
+  if (o.shipper === 's1' && S.notify.biz.hook && S.api && S.api.s1 && S.api.s1.hook.url) S.api.s1.log.unshift([clk(NOW), 'order.eta', 200, 104, 1]);
+}
+/* Klokka for denne sendingen i demoen: nå, eller hvor langt bilen har kommet når du spoler fram */
+function vnow(o) {
+  const P = o.plan, d = o.day || 0;
+  if (o.status === 'delivered') return 1e9;
+  if (o.status === 'picked' && P) return d * 1440 + P.pickupAt + (o.track || 0) * Math.max(0, P.deliverAt - P.pickupAt);
+  return (o.ff ? d * 1440 : 0) + NOW;
+}
+function ntfList(o) {
+  const N = o.ntf || ntfDefaults(o.shipper), P = o.plan, priv = o.shipper === 'p', v = o.vid && VEH(o.vid), car = v && CAR(v.carrier), d = o.day || 0, now = vnow(o);
+  const out = [], t0 = o.confAt ?? o.created, sender = priv ? (o.by || 'avsenderen') : orgName(o.shipper) || 'avsenderen', me = chTxt(N);
+  const add = (k, abs, who, via, title, text, at) => {
+    /* Ingen varsler før kl. 07. Faller varselet så tidlig, sendes det kl. 07, eller ikke i det hele tatt hvis bilen kommer før det (dagen-før-varselet dekker det). */
+    const day = Math.floor(abs / 1440); if (at != null && abs - day * 1440 < QUIET) { abs = day * 1440 + QUIET; if (abs >= at - 10) { out.early = k; return; } }
+    out.push({ k, abs: Math.max(abs, k === 'book' ? o.created : t0), who, via, title, text });
+  };
+  const B = o.buf, capTxt = () => kr(priv ? quoteF(o, B.cap).total : quoteF(o, B.cap).net);
+  add('book', o.created, 'deg', me, B ? 'Sendingen står klar' : 'Bestilling mottatt', B ? `Vi gir deg beskjed med en gang en bil som skal forbi, har fått den. Fram senest ${bufWhen(B.due)}.` : o.service === 'uke' && o.week ? `Vi planlegger turen og sender deg dag og tid. Levert senest ${dayFull(o.week.to)}.` : 'Vi finner en ledig bil.');
+  if (B && ['klar', 'pending'].includes(o.status) && B.state !== 'guard') add('guardplan', B.guardAt, 'deg', me, 'Siste frist for ledig plass', `Har ingen bil som skal forbi fått sendingen da, bestiller vi egen bil som rekker fristen. Du betaler aldri mer enn ${capTxt()}.`);
+  if (!o.net && v && P && o.status !== 'cancelled') {
+    const pk = d * 1440 + P.pickupAt, dv = d * 1440 + P.deliverAt, team = !priv && o.shipper === 's1' ? S.notify.biz.team.filter(x => x.pick).map(x => x.name) : [], both = N.rsms ? 'deg og mottakeren' : 'deg';
+    if (B && B.state === 'guard') add('guard', t0, both, '', 'Egen bil bestilt', `Ingen bil som skulle forbi, hadde plass før ${bufWhen(B.guardAt)}. ${car.name} henter ${dayLbl(d)} ca. kl. ${clk(P.pickupAt)} og leverer før ${bufWhen(B.due)}.`);
+    else if (B) add('match', t0, both, '', 'Bil funnet', `${car.name} skal forbi og henter ${dayLbl(d)} ca. kl. ${clk(P.pickupAt)}. Levert ca. kl. ${clk(P.deliverAt)}.`);
+    else add('conf', t0, 'deg', me, 'Bil bekreftet', `${car.name} henter ${dayLbl(d)} ca. kl. ${clk(P.pickupAt)}.`);
+    if (N.day && d >= 1) { const w = win1(P.pickupAt); add('day', (d - 1) * 1440 + 900, both, '', 'Dagen før', `I morgen, ${dayFull(d)}: henting mellom kl. ${clk(w[0])} og ${clk(w[1])}, levering ca. kl. ${clk(P.deliverAt)}.`); }
+    for (const m of N.moved || []) add('moved', m.at, both, '', 'Ny tid', `${m.pick ? `Henting ca. kl. ${clk(m.pick[1])} (var ${clk(m.pick[0])}). ` : ''}Levering ca. kl. ${clk(m.drop[1])} (var ${clk(m.drop[0])}). ${m.why}.`);
+    if (N.pick) add('pick', pk - N.pick, o.seller ? 'selgeren' : team.length ? team.join(' og ') : 'deg', o.seller || team.length ? 'på SMS' : me, `${ucf(leadTxt(N.pick))} før henting`,
+      o.seller ? `Sjåføren fra ${car.name} kommer om ca. ${leadTxt(N.pick)}, rundt kl. ${clk(P.pickupAt)}, for å hente varen.`
+      : priv ? `Sjåføren kommer om ca. ${leadTxt(N.pick)}, rundt kl. ${clk(P.pickupAt)}. Ha sendingen klar for henting. Trenger du mer tid, gi beskjed i appen.`
+      : `Bil fra ${car.name} (${v.reg}) kommer ca. kl. ${clk(P.pickupAt)} og henter ${goodsTxt(o)}. Ha godset klart ved rampen.`, pk);
+    const lt = d * 1440 + (o.pickedAt ?? P.pickupAt) + Math.round(handlingMin(o) / 2);
+    add('loaded', lt, both, '', 'Lastet på bilen', `${ucf(goodsTxt(o))} er lastet på bilen kl. ${clk(lt - d * 1440)}${o.pickPhoto ? ', med bilde fra hentingen' : ''}. Forventet levert ca. kl. ${clk(P.deliverAt)}.`);
+    if (N.drop && N.rsms) add('drop', dv - N.drop, recBiz(o) ? 'varemottaket' : 'mottakeren', 'på SMS', `${ucf(leadTxt(N.drop))} før levering`,
+      recBiz(o) ? `Bil med ${goodsTxt(o)} fra ${sender} kommer ca. kl. ${clk(P.deliverAt)}. Ha folk klare til lossing.`
+      : `Sendingen fra ${sender} kommer om ca. ${leadTxt(N.drop)}, rundt kl. ${clk(P.deliverAt)}. Noen må ta imot og signere.`, dv);
+    add('done', dv, 'deg', me, 'Levert', o.status === 'delivered' ? `Levert og signert av ${o.pod ? o.pod.by : 'mottakeren'} kl. ${clk(P.deliverAt)}.` : `Du får beskjed med signatur når sendingen er levert.`);
+  }
+  out.forEach(x => { x.sent = ['book', 'conf', 'moved', 'match', 'guard'].includes(x.k) || (x.k === 'day' ? !['planned', 'pool'].includes(o.status) : x.k === 'loaded' ? ['picked', 'delivered'].includes(o.status) : x.k === 'done' ? o.status === 'delivered' : x.abs <= now); });
+  return out.sort((a, b) => a.abs - b.abs || (a.k === 'book' ? -1 : 0));
+}
+/* Kortet på sporingssiden. Uten innlogging (lenken i SMS-en til mottakeren) vises bare det som gjelder leveringen. */
+function ntfCard(o, pub) {
+  const N = o.ntf || (o.ntf = ntfDefaults(o.shipper)), priv = o.shipper === 'p', team = !priv && o.shipper === 's1' ? S.notify.biz.team.filter(x => x.pick).map(x => x.name) : [];
+  const all = ntfList(o), L = all.filter(x => !pub || ['day', 'moved', 'loaded', 'drop', 'done'].includes(x.k)), next = L.find(x => !x.sent);
+  const canReply = ['confirmed', 'planned', 'picked'].includes(o.status) && (!pub || o.status === 'picked'), phase = o.status === 'picked' ? 'levering' : 'henting', R = (N.replies || []).slice(-2);
+  const intro = pub ? `Du får SMS${N.drop ? ` ${leadTxt(N.drop)} før bilen kommer` : ''}${N.near ? ', og når sjåføren er ca. 10 min unna' : ''}. Tiden oppdateres hvis bilen blir forsinket.`
+    : `${o.status === 'klar' ? 'Du får beskjed med en gang en bil har fått sendingen. ' : ''}Du følger sendingen her i appen, og får varsel${chTxt(N) !== 'i appen' ? ` ${chTxt(N)}` : ''}${N.pick && !o.seller && !team.length ? ` ${leadTxt(N.pick)} før henting` : ''}, når sendingen er lastet på bilen, og når den er levert.${team.length && N.pick ? ` ${team.join(' og ')} får SMS ${leadTxt(N.pick)} før henting.` : ''}${o.seller && N.pick ? ` Selgeren får SMS ${leadTxt(N.pick)} før henting.` : ''}${N.rsms ? ` Mottakeren får SMS med sporingslenke${N.drop ? `, ${leadTxt(N.drop)} før levering` : ''}.` : ''}`;
+  return `<div class="card" id="ntf-card"><div class="card-h"><h3>Varsler</h3>${pub ? '' : '<button class="btn btn-sm" data-act="ntfEdit">Endre</button>'}</div>
+    <p class="muted small">${esc(intro)}</p>
+    <ol class="ntf-l">${L.map(x => `<li class="${x.sent ? 'sent' : 'plan'}"><span class="ntf-w num">${esc(ntfWhen(x))}</span><span><b>${esc(x.title)}</b> <span class="muted small">til ${esc(x.who)}${x.via ? ` ${esc(x.via)}` : ''}${x.sent ? '' : ', sendes da'}</span><span class="small ntf-x">${esc(x.text)}</span></span></li>`).join('')}</ol>
+    ${all.early && !pub ? `<p class="note" style="margin-top:10px">Bilen kommer før kl. 07, og vi sender ikke varsler så tidlig. Tidsvinduet dagen før gjelder${all.early === 'pick' ? ' for hentingen' : ' for leveringen'}.</p>` : ''}
+    ${next ? `<div class="sms" role="note" aria-label="Neste varsel"><span class="sms-h">Neste varsel, ${esc(ntfWhen(next))}</span>${esc(next.text)}</div>` : ''}
+    ${canReply ? `<div class="ntf-r"><span class="small muted">Beskjed til sjåføren før ${phase}</span><div class="row wrapx"><button class="btn btn-sm" data-act="ntfReply" data-k="klar">Klar for ${phase}</button><button class="btn btn-sm" data-act="ntfReply" data-k="vent">Trenger 15 min til</button><button class="btn btn-sm btn-ghost" data-act="ntfMsg">Skriv beskjed</button></div>${R.length ? `<p class="small" style="margin-top:6px">Sendt til sjåføren: ${R.map(r => `«${esc(r.t)}»`).join(', ')}</p>` : ''}</div>` : ''}</div>`;
+}
+const leadOpts = (v, off = 'Ikke varsle') => [[0, off], ...LEADS].map(([m, t]) => `<option value="${m}" ${v === m ? 'selected' : ''}>${m ? `${t} før` : t}</option>`).join('');
+const leadSeg = (k, v, label) => `<div style="margin-top:12px"><span class="lbl" id="ld-${k}">${label}</span><div class="seg" role="radiogroup" aria-labelledby="ld-${k}">${[[0, 'Av'], ...LEADS].map(([m, t]) => `<button type="button" role="radio" aria-checked="${v === m}" class="${v === m ? 'on' : ''}" data-act="ntfLead" data-k="${k}" data-m="${m}">${t}</button>`).join('')}</div></div>`;
+ACT.ntfEdit = () => {
+  const o = ORD(S.current); if (!o) return; const N = o.ntf || (o.ntf = ntfDefaults(o.shipper)), priv = o.shipper === 'p';
+  const tg = (k, l, sub) => `<label class="chk"><input type="checkbox" data-chg="ntfOpt" data-k="${k}" ${N[k] ? 'checked' : ''}><span>${l}${sub ? `<br><span class="muted small">${sub}</span>` : ''}</span></label>`;
+  sheet(`<h3>Varsler for ${esc(o.id)}</h3><p class="muted small" style="margin:4px 0 4px">Du følger sendingen i appen uansett. Tiden regnes fra bilens posisjon, og endrer den seg mer enn 10 minutter, får du ny tid. Vi sender ikke varsler før kl. 07.</p>
+    ${leadSeg('pick', N.pick, o.seller ? 'Til selgeren før henting' : priv ? 'Til deg før henting' : 'Til lageret før henting')}${leadSeg('drop', N.drop, 'Til mottakeren før levering')}
+    <div class="stack" style="margin-top:12px">${tg('day', 'Dagen før', 'Tidsvindu på en time, sendes kl. 15 dagen før')}${tg('near', 'Når sjåføren er ca. 10 min unna', '')}</div>
+    <span class="lbl" style="margin-top:12px">Til deg</span><div class="row wrapx">${tg('push', 'Varsel i appen', '')}${tg('sms', 'SMS', '')}${tg('mail', 'E-post', '')}</div>
+    <span class="lbl" style="margin-top:8px">Til mottakeren</span>${tg('rsms', 'SMS med sporingslenke', 'Mottakeren trenger ikke appen')}
+    <button class="btn btn-g btn-block" style="margin-top:14px" data-act="ntfSave">Lagre</button>`);
+};
+ACT.ntfLead = t => { const o = ORD(S.current); if (!o) return; o.ntf[t.dataset.k] = +t.dataset.m; [...t.parentNode.children].forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-checked', b === t); }); };
+CHG.ntfOpt = t => { const o = ORD(S.current); if (o) o.ntf[t.dataset.k] = t.checked; };
+ACT.ntfSave = () => {
+  const o = ORD(S.current); if (!o) return closeSheet();
+  if (o.shipper === 'p') ['pick', 'drop', 'day', 'near', 'push', 'sms', 'mail', 'rsms'].forEach(k => { S.notify.p[k] = o.ntf[k]; });
+  log(`${o.id}: varsler endret`, o.by || 'Kunde'); closeSheet(); toast('Varslene er lagret'); rerender();
+};
+const REPLIES = { klar: 'Klar', vent: 'Trenger 15 min til' };
+function ntfReply(o, t) {
+  const phase = o.status === 'picked' ? 'levering' : 'henting';
+  o.ntf.replies.push({ at: NOW, t: t === 'Klar' ? `Klar for ${phase}` : t, phase });
+  log(`${o.id}: beskjed til sjåføren: «${o.ntf.replies.at(-1).t}»`, o.status === 'picked' ? 'Mottaker' : (o.by || 'Kunde'));
+  toast('Sjåføren har fått beskjeden'); rerender();
+}
+ACT.ntfReply = t => { const o = ORD(S.current); if (o && REPLIES[t.dataset.k]) ntfReply(o, REPLIES[t.dataset.k]); };
+ACT.ntfMsg = () => sheet(`<h3>Beskjed til sjåføren</h3><form data-form="ntfMsg" class="stack" style="margin-top:10px"><div class="row wrapx">${['Sendingen står klar', 'Ring når du er fremme', 'Lever i resepsjonen', 'Bruk varemottaket'].map(s => `<button type="button" class="btn btn-sm btn-ghost" data-act="ntfMsgPick" data-t="${s}">${s}</button>`).join('')}</div><div><label class="lbl" for="nm-t">Beskjed</label><textarea class="inp" id="nm-t" name="t" maxlength="140" rows="3" required></textarea></div><button class="btn btn-g" type="submit">Send til sjåføren</button></form>`);
+ACT.ntfMsgPick = t => { const a = $('#nm-t'); if (a) { a.value = t.dataset.t; a.focus(); } };
+FORM.ntfMsg = (f, d) => { const o = ORD(S.current), t = String(d.get('t') || '').trim().slice(0, 140); if (!o || !t) return; closeSheet(); ntfReply(o, t); };
+
+/* Sjåføren ser når kunden fikk beskjed, og svaret. «Send ny tid» ved forsinkelse. */
+function drvNtf(o) {
+  const L = ntfList(o), it = L.find(x => x.k === (o.status === 'picked' ? 'drop' : 'pick')), r = ((o.ntf && o.ntf.replies) || []).at(-1);
+  return `<div class="ntf-drv"><span class="small">${it ? `${esc(it.who === 'deg' ? 'Kunden' : ucf(it.who))} ${it.sent ? 'fikk' : 'får'} beskjed ${esc(ntfWhen(it))}` : 'Kunden får ikke varsel før bilen kommer'}${r ? `<b class="ntf-ans">Svar: «${esc(r.t)}»</b>` : ''}</span><button class="btn btn-sm" data-act="drvLate" data-id="${o.id}">Send ny tid</button></div>`;
+}
+ACT.drvLate = t => { const o = ORD(t.dataset.id); if (!o) return; sheet(`<h3>Send ny tid</h3><p class="muted small" style="margin:4px 0 12px">${o.status === 'picked' ? 'Mottakeren' : 'Kunden og mottakeren'} får beskjed om ny forventet tid. Nå: ${o.status === 'picked' ? `levering ca. kl. ${clk(o.plan.deliverAt)}` : `henting ca. kl. ${clk(o.plan.pickupAt)}`}.</p><div class="grid4">${[10, 20, 30, 45].map(m => `<button class="btn" data-act="drvLateGo" data-id="${o.id}" data-m="${m}">+${m} min</button>`).join('')}</div>`); };
+ACT.drvLateGo = t => {
+  const o = ORD(t.dataset.id), m = +t.dataset.m; if (!o || !o.plan) return closeSheet();
+  const p0 = o.plan.pickupAt, d0 = o.plan.deliverAt;
+  if (o.status !== 'picked') o.plan.pickupAt += m; o.plan.deliverAt += m;
+  etaMoved(o, p0, d0, 'Sjåføren er forsinket');
+  log(`${o.id}: ny tid sendt, ${m} min senere`, DRV(VEH(o.vid).driver).name); closeSheet(); toast(`Ny tid er sendt: ${o.status === 'picked' ? 'levering' : 'henting'} ca. kl. ${clk(o.status === 'picked' ? o.plan.deliverAt : o.plan.pickupAt)}`); rerender();
+};
+
+/* ---------- Bedriften: hvem får beskjed, og hvor lenge før ---------- */
+function vNtfBiz() {
+  const D = S.notify.biz;
+  const tg = (k, l, sub) => `<label class="chk"><input type="checkbox" data-chg="ntfBiz" data-k="${k}" ${D[k] ? 'checked' : ''}><span>${l}${sub ? `<br><span class="muted small">${sub}</span>` : ''}</span></label>`;
+  return `<div class="page-h"><div><h2>Varsler</h2><p>Hvem som får beskjed før bilen kommer, og hvor lenge før. Gjelder nye sendinger fra ${esc(orgName('s1'))}.</p></div></div>
+  <div class="grid2" style="align-items:start"><div class="stack">
+    <div class="card stack"><h3>Før henting og levering</h3>
+      <div class="grid2 fgrid"><div><label class="lbl" for="nb-pick">Lageret får beskjed</label><select class="inp" id="nb-pick" data-chg="ntfBiz" data-k="pick">${leadOpts(D.pick)}</select></div><div><label class="lbl" for="nb-drop">Mottakeren får beskjed</label><select class="inp" id="nb-drop" data-chg="ntfBiz" data-k="drop">${leadOpts(D.drop)}</select></div></div>
+      ${tg('day', 'Dagen før', 'Tidsvindu på en time for sendinger som er planlagt fram i uka')}${tg('near', 'Når sjåføren er ca. 10 min unna', '')}
+      <div><span class="lbl">Bestilleren får varsel</span><div class="row wrapx">${tg('push', 'I appen', '')}${tg('sms', 'På SMS', '')}${tg('mail', 'På e-post', '')}</div></div>
+      ${tg('rsms', 'Mottakeren får SMS med sporingslenke', 'Mottakeren trenger ikke appen')}
+      <p class="note">Bestilleren følger alle sendingene i appen, og får beskjed når godset er lastet på bilen og når det er levert. Mottakere hos en nettbutikk er ofte privatpersoner. Med beskjed i god tid er de til stede når bilen kommer.</p></div>
+    <div class="card stack"><h3>Gods dere tar imot</h3>${tg('inbound', 'Varsle varemottaket når en bil med gods til dere nærmer seg', 'Gjelder returer og innkjøp som sendes med Norload')}
+      <div><label class="lbl" for="nb-in">Hvor lenge før</label><select class="inp" id="nb-in" data-chg="ntfBiz" data-k="inLead" ${D.inbound ? '' : 'disabled'}>${leadOpts(D.inLead)}</select></div></div>
+  </div><div class="stack">
+    <div class="card"><h3>Hvem på lageret får beskjed</h3><div class="list ntf-team" style="margin:6px 0 12px">${D.team.map(m => `<div class="li"><span><b>${esc(m.name)}</b><span class="small muted" style="display:block">${esc(m.tel)}</span></span><span class="row wrapx" style="gap:10px"><label class="chk" style="padding:0"><input type="checkbox" data-chg="ntfTeamT" data-id="${m.id}" data-k="pick" ${m.pick ? 'checked' : ''}><span class="small">Henting</span></label><label class="chk" style="padding:0"><input type="checkbox" data-chg="ntfTeamT" data-id="${m.id}" data-k="drop" ${m.drop ? 'checked' : ''}><span class="small">Gods til oss</span></label><button class="btn btn-sm btn-ghost" data-act="ntfTeamRm" data-id="${m.id}" aria-label="Fjern ${esc(m.name)}">Fjern</button></span></div>`).join('') || '<p class="muted small">Ingen på lista. Da får bare den som bestilte, beskjed.</p>'}</div>
+      <form class="grid2" data-form="ntfTeam"><input class="inp" name="name" placeholder="Navn, for eksempel Lager Forus" aria-label="Navn" maxlength="40" required><input class="inp" name="tel" placeholder="Mobil" aria-label="Mobil" inputmode="tel" maxlength="15" required><button class="btn" type="submit">Legg til</button></form></div>
+    <div class="card stack"><h3>Til lagersystemet</h3>${tg('hook', 'Send forventet ankomst som webhook (order.eta)', 'Lagersystemet kan sette av rampe og folk automatisk. Sendes når tiden er satt, og hver gang den endrer seg.')}<button class="lnk" style="justify-self:start;align-self:flex-start" data-act="tab" data-r="kunde-leder" data-k="integrasjoner">Se API og webhooks</button></div>
+    <div class="card"><h3>Slik ser varslene ut</h3><div class="sms"><span class="sms-h">Til ${esc((D.team.find(m => m.pick) || { name: 'lageret' }).name)}, ${leadTxt(D.pick || 30)} før</span>Bil fra Vestlast Transport AS (RF 67890) kommer ca. kl. 14:20 og henter 6 paller. Ha godset klart ved rampen.</div><div class="sms"><span class="sms-h">Til bestilleren, når godset er hentet</span>6 × europall er lastet på bilen kl. 14:35. Forventet levert ca. kl. 16:10.</div><div class="sms"><span class="sms-h">Til mottakeren, ${leadTxt(D.drop || 30)} før</span>Sendingen fra ${esc(orgName('s1'))} kommer om ca. ${leadTxt(D.drop || 30)}, rundt kl. 16:10. Noen må ta imot og signere.</div></div>
+  </div></div>`;
+}
+CHG.ntfBiz = t => { const D = S.notify.biz, k = t.dataset.k; D[k] = t.type === 'checkbox' ? t.checked : +t.value; tlog('s1', `${S.session.name} endret varslene for bedriften.`); rerender(); };
+CHG.ntfTeamT = t => { const m = S.notify.biz.team.find(x => x.id === t.dataset.id); if (m) m[t.dataset.k] = t.checked; };
+ACT.ntfTeamRm = t => { const D = S.notify.biz, m = D.team.find(x => x.id === t.dataset.id); if (!m) return; D.team = D.team.filter(x => x !== m); toast(`${m.name} får ikke lenger varsler`); rerender(); };
+FORM.ntfTeam = (f, d) => {
+  const name = String(d.get('name') || '').trim().slice(0, 40), tel = String(d.get('tel') || '').trim();
+  if (!name) return toast('Skriv et navn');
+  if (!telOk(tel)) return toast('Skriv et mobilnummer med 8 siffer, for eksempel 412 34 567.');
+  S.notify.biz.team.push({ id: uid('t'), name, tel, pick: true, drop: true }); tlog('s1', `${S.session.name} la til ${name} på varslingslista.`); toast(`${name} får varsler fra nå`); rerender();
+};
+const arrivalCard = () => `<div class="card"><h3>Ankomstvarsel til kundene</h3><p class="muted small" style="margin-top:4px">Kundene følger sendingen i appen, og mottakerne får SMS med sporingslenke. De får beskjed før bilen kommer, når godset er lastet på bilen, og når det er levert. Tiden regnes fra bilens posisjon, og ny tid sendes automatisk hvis den endrer seg mer enn 10 minutter. Sjåføren kan også sende ny tid selv.</p></div>`;
+
+/* Bestilling, steg 4: kort oppsummering av varslene, med valg for den som vil endre */
+const ntfSumTxt = (d, biz) => `Du følger sendingen i appen.${d.ntfPick ? ` ${d.buy ? 'Selgeren' : biz ? 'Lageret' : 'Du'} får beskjed ${leadTxt(d.ntfPick)} før henting.` : ''}${d.ntfDrop ? ` Mottakeren får SMS ${leadTxt(d.ntfDrop)} før levering.` : ''}`;
+function ntfDraft(d, biz) {
+  const lbl = d.buy ? 'Selgeren får beskjed før henting' : biz ? 'Lageret får beskjed før henting' : 'Du får beskjed før henting';
+  return `<details class="more ntfbox"><summary>Varsler og sporing <span class="muted small" id="ntf-sum">${esc(ntfSumTxt(d, biz))}</span></summary><div class="stack" style="margin-top:12px">
+    <div class="grid2 fgrid"><div><label class="lbl" for="nd-pick">${lbl}</label><select class="inp" id="nd-pick" data-chg="draftNtf" data-k="ntfPick">${leadOpts(d.ntfPick)}</select></div><div><label class="lbl" for="nd-drop">Mottakeren får SMS før levering</label><select class="inp" id="nd-drop" data-chg="draftNtf" data-k="ntfDrop">${leadOpts(d.ntfDrop)}</select></div></div>
+    <p class="note">Du får også beskjed når sendingen er lastet på bilen, og når den er levert. Blir bilen forsinket, kommer ny tid automatisk.</p></div></details>`;
+}
+CHG.draftNtf = t => { S.draft[t.dataset.k] = +t.value; const s = $('#ntf-sum'); if (s) s.textContent = ntfSumTxt(S.draft, isBiz()); };
+
+/* Øverst på sporingssiden: det viktigste nå, med fremdrift når bilen er på vei */
+function trackHead(o) {
+  const P = o.plan, d = o.day || 0, s = o.status;
+  let t = '', sub = '', pct = null;
+  if (o.net) return '';
+  if (s === 'klar' && o.buf) { t = 'Står klar hos deg'; sub = `Venter på en bil som skal forbi. Fram senest ${bufWhen(o.buf.due)}. Har ingen tatt den innen ${bufWhen(o.buf.guardAt)}, sender vi egen bil.`; }
+  else if (s === 'pool' && o.week) { t = 'Planlegges'; sub = `Levert senest ${dayFull(o.week.to)}. Du får dag og tid så snart turen er satt.`; }
+  else if (s === 'planned' && P) { t = `Planlagt ${dayFull(d)}`; sub = `Henting ca. kl. ${clk(P.pickupAt)}, levert ca. kl. ${clk(P.deliverAt)}.`; }
+  else if (s === 'confirmed' && P) { t = 'Bil bekreftet'; sub = `Henting ca. kl. ${clk(P.pickupAt)}, levert ca. kl. ${clk(P.deliverAt)}.`; pct = 0.04; }
+  else if (s === 'picked' && P) { t = 'Lastet på bilen'; sub = `Hentet kl. ${clk(o.pickedAt ?? P.pickupAt)}. Levert ca. kl. ${clk(P.deliverAt)}.`; pct = 0.1 + 0.85 * (o.track || 0); }
+  else if (s === 'delivered' && P) { t = 'Levert'; sub = `Kl. ${clk(P.deliverAt)}, signert av ${o.pod ? o.pod.by : 'mottakeren'}.`; pct = 1; }
+  else return '';
+  return `<div class="livebar" role="status"><b>${esc(t)}</b><span class="small">${esc(sub)}</span>${pct != null ? `<span class="lb-track" aria-hidden="true"><i style="width:${Math.round(pct * 100)}%"></i></span>` : ''}</div>`;
+}
+
+/* ---------- Tillit: fast transportør, ansvar ved avvik, kontrollerte transportører og pilotmål ----------
+   Bedrifter med fast transportør bestiller direkte og privat, til avtalt pris og uten provisjon. Sendingen går ut i nettverket
+   bare når bedriften selv velger det. Avvik går rett til transportøren som har oppdraget, med svarfrist, og videre til Norload
+   hvis saken står fast. Slik holder Norload driften liten og transportørenes kundeforhold trygge. */
+S.agree = {
+  s1: { car: 'c1', disc: 8, since: 2021, contact: 'Trafikk Vestlast, 51 60 10 10' },
+  s2: { car: 'c2', disc: 5, since: 2023, contact: 'Høgsfjord Frakt, 51 61 20 20' }
+};
+S.settings.directFee = 19; /* Ordregebyr når kunden bestiller hos sin faste transportør. Ingen provisjon. */
+const agreeOf = sh => S.agree[sh] || null;
+/* Er avsenderen en fast kunde med avtale hos transportfirmaet? */
+const ownCust = (car, sh) => { const a = agreeOf(sh); return !!(a && a.car === car); };
+/* Avtalepris: transportørens egen pris, med rabatten i avtalen */
+const agreedF = (o, F) => { const A = agreeOf(o.shipper); return A && o.direct === A.car ? Math.round(F * (1 - A.disc / 100) / 10) * 10 : F; };
+const directOf = d => { const A = isBiz() && agreeOf('s1'); return A && d.via !== 'nett' ? A.car : null; };
+/* Transportfirmaet som ser på skjermen. Direkte bestillinger til andre firma vises ikke for dem. */
+const viewerCar = () => S.session && ['trafikk', 'transportleder', 'sjafor'].includes(S.session.role) ? PERSONAS[S.session.role].org : null;
+const trustLine = car => !car ? '' : /^SE/.test(car.org) ? `Svensk foretak (${car.org}). Løyve og forsikring er kontrollert.` : `Org.nr. ${fmtOrg(car.org)}. Løyve og ansvarsforsikring er kontrollert.${car.joined ? ` Ny på Norload fra ${car.joined}.` : ''}`;
+
+/* Bestilling: velg fast transportør eller hele nettverket */
+function viaSeg(d) {
+  const A = isBiz() && agreeOf('s1'); if (!A) return '';
+  const fast = d.via !== 'nett', car = CAR(A.car);
+  return `<div class="seg via" role="radiogroup" aria-label="Hvem skal kjøre"><button type="button" role="radio" aria-checked="${fast}" class="${fast ? 'on' : ''}" data-act="draftVia" data-k="fast"><b>Fast transportør</b><small>${esc(car.name)}, avtalepris</small></button><button type="button" role="radio" aria-checked="${!fast}" class="${!fast ? 'on' : ''}" data-act="draftVia" data-k="nett"><b>Finn ledig transport</b><small>Alle kontrollerte transportører</small></button></div>`;
+}
+ACT.draftVia = t => { S.draft.via = t.dataset.k; S.draft.offer = null; S.draft.svcPinned = false; sendRefresh(); };
+/* Fast transportør uten plass: vente, eller velge selv å søke i nettverket */
+function viaNone(d, dir) {
+  const car = CAR(dir), none = S.vehicles.filter(v => v.carrier === dir).every(v => fitIssue(v, d));
+  const W = none ? null : offersOf({ ...d, id: '_q', shipper: 's1', direct: dir, week: { from: 0, to: WEEKN } }, 'uke').list[0];
+  const when = d.service === 'uke' ? 'i perioden du har valgt' : d.service === 'flex' ? 'innen i morgen' : 'i dag';
+  return `<div class="callout warn" style="display:grid;gap:8px"><span>${esc(car.name)} ${none ? 'har ingen bil som passer dette godset' : `har ikke ledig plass ${when}`}.${W && W.day ? ` Første ledige er ${esc(dayLbl(W.day))}, ca. kl. ${clk(W.pickupAt)}.` : ''} Bestillingen deles ikke med andre før du velger det.</span><span class="row wrapx">${W && W.day && d.service !== 'uke' ? `<button type="button" class="btn btn-sm" data-act="viaWait" data-d="${W.day}">Vent til ${esc(dayLbl(W.day))}</button>` : ''}<button type="button" class="btn btn-sm btn-g" data-act="draftVia" data-k="nett">Finn ledig transport</button></span></div>`;
+}
+ACT.viaWait = t => { const d = +t.dataset.d; Object.assign(S.draft, { service: 'uke', svcPinned: true, week: { from: d, to: Math.max(d, S.draft.week.to) }, offer: null }); sendRefresh(); };
+/* Sporing: fast transportør har ikke plass. Kunden velger om bestillingen skal ut i nettverket. */
+function directNone(o) {
+  if (!o.direct || o.status !== 'nomatch') return '';
+  const best = offersOf({ ...o, direct: null }).list.find(x => x.kind === 'veh');
+  return `<div class="callout warn" style="margin-top:12px;display:grid;gap:8px"><span>${esc(CAR(o.direct).name)} har ikke plass akkurat nå. Bestillingen er ikke delt med andre.</span><span class="row wrapx">${best ? `<button class="btn btn-sm btn-g" data-act="toNet">Finn ledig transport, fra ${kr(best.F)}</button>` : ''}<button class="btn btn-sm" data-act="cancel">Avbestill</button></span></div>`;
+}
+ACT.toNet = () => {
+  const o = ORD(S.current); if (!o || !o.direct) return;
+  const ref = priceQuote(o), best = offersOf({ ...o, direct: null }).list.find(x => x.kind === 'veh'); if (!best) return toast('Ingen ledige biler i nettverket akkurat nå');
+  const was = CAR(o.direct).name; o.direct = null; o.declined = []; o.price = quoteF(o, best.F, ref); o.prefer = best.key; o.status = 'searching';
+  log(`${o.id}: kunden valgte å søke i nettverket (${was} hadde ikke plass)`, o.by || 'Kunde'); dispatch(o);
+  toast(`Sendt til hele nettverket. Ny pris: ${kr(o.price.F)}`); rerender();
+};
+
+/* ---------- Avvik: rett til transportøren som har oppdraget, med svarfrist ---------- */
+const DEV_MIN = 60; /* Svarfrist for transportøren, minutter */
+function devOpen(o, t, d) {
+  const car = o.carrier && !o.net ? CAR(o.carrier) : null;
+  o.dev = { t, d, at: NOW, due: NOW + DEV_MIN, state: car ? 'open' : 'esc', car: car ? o.carrier : null, log: [] };
+  log(`Avvik meldt på ${o.id}: ${t.toLowerCase()}${car ? `, sendt til ${car.name}` : ''}`, o.by || 'Kunde');
+  if (!car) escalate(o, 'Ingen transportør har oppdraget');
+}
+function escalate(o, why) {
+  Object.assign(o.dev, { state: 'esc', escAt: NOW });
+  S.risks.unshift({ id: 'r' + Date.now(), lvl: 'warn', t: `Avvik på ${o.id} er sendt til Norload: ${o.dev.t.toLowerCase()}. ${why}.`, a: 'Behandle' });
+  log(`Avvik på ${o.id} sendt videre til Norload: ${why}`, 'Norload');
+}
+const DEV_ST = { open: ['Venter på svar', 'warn'], replied: ['Besvart', 'info'], esc: ['Hos Norload', 'bad'], done: ['Løst', 'ok'] };
+function devCard(o) {
+  const D = o.dev; if (!D) return '';
+  const car = D.car && CAR(D.car), last = D.log.at(-1);
+  const st = D.state === 'open' ? `Sendt til ${car.name} kl. ${clk(D.at)}. Svar innen kl. ${clk(D.due)}. Norload følger opp hvis saken står fast.`
+    : D.state === 'replied' ? `${car.name} svarte kl. ${clk(last.at)}: «${last.t}»`
+    : D.state === 'esc' ? 'Norload har overtatt saken, og du får svar innen én arbeidsdag.' : `Saken ble løst kl. ${clk(D.doneAt)}.`;
+  return `<div class="card devc"><div class="card-h"><h3>Avvik: ${esc(D.t.toLowerCase())}</h3>${stTagOf(DEV_ST[D.state])}</div><p class="small">${esc(st)}</p>${D.d ? `<p class="small muted" style="margin-top:4px">Du skrev: «${esc(D.d)}»</p>` : ''}
+    ${D.state === 'replied' ? `<div class="row wrapx" style="margin-top:10px"><button class="btn btn-sm btn-g" data-act="devDone">Saken er løst</button><button class="btn btn-sm" data-act="devEsc">Ikke løst, send til Norload</button></div>` : ''}
+    ${D.state === 'open' ? `<button class="btn btn-sm btn-demo" style="margin-top:10px" data-act="devLate">Demo: spol fram til fristen</button>` : ''}</div>`;
+}
+const stTagOf = ([t, c]) => `<span class="tag ${c}">${t}</span>`;
+ACT.devDone = () => { const o = ORD(S.current); if (!o || !o.dev) return; Object.assign(o.dev, { state: 'done', doneAt: NOW }); log(`Avvik på ${o.id} løst`, o.by || 'Kunde'); toast('Takk. Saken er lukket.'); rerender(); };
+ACT.devEsc = () => { const o = ORD(S.current); if (!o || !o.dev) return; escalate(o, 'Kunden mener saken ikke er løst'); toast('Norload har overtatt saken'); rerender(); };
+ACT.devLate = () => { const o = ORD(S.current); if (!o || !o.dev || o.dev.state !== 'open') return; escalate(o, `${CAR(o.dev.car).name} svarte ikke innen fristen`); toast('Fristen gikk ut. Norload har overtatt saken.'); rerender(); };
+/* Transportfirmaet svarer kunden */
+const DEV_REPLIES = ['Vi beklager. Vi ser på saken og ringer deg i dag.', 'Skademelding er sendt til forsikringen vår. Du hører fra oss innen 5 virkedager.', 'Vi henter godset igjen og leverer riktig i morgen.'];
+ACT.devReply = t => { const o = ORD(t.dataset.id); if (!o || !o.dev) return; sheet(`<h3>Svar kunden</h3><p class="muted small" style="margin:4px 0 10px">${esc(o.id)}: ${esc(o.dev.t)}${o.dev.d ? `. Kunden skrev: «${esc(o.dev.d)}»` : ''}. Svar innen kl. ${clk(o.dev.due)}.</p><form data-form="devReply" data-id="${o.id}" class="stack"><div class="stack" style="gap:6px">${DEV_REPLIES.map(s => `<button type="button" class="btn btn-sm btn-ghost" style="justify-content:flex-start;text-align:left" data-act="devPick" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div><div><label class="lbl" for="dv-t">Svar</label><textarea class="inp" id="dv-t" name="t" rows="3" maxlength="300" required></textarea></div><button class="btn btn-g" type="submit">Send svar</button></form>`); };
+ACT.devPick = t => { const a = $('#dv-t'); if (a) { a.value = t.dataset.t; a.focus(); } };
+FORM.devReply = (f, d) => {
+  const o = ORD(f.dataset.id), t = String(d.get('t') || '').trim().slice(0, 300); if (!o || !o.dev || !t) return;
+  o.dev.log.push({ at: NOW, by: CAR(o.dev.car).name, t }); o.dev.state = 'replied';
+  log(`Avvik på ${o.id} besvart`, S.session ? S.session.name : CAR(o.dev.car).name); closeSheet(); toast('Svaret er sendt til kunden'); rerender();
+};
+const devsFor = car => S.orders.filter(o => o.dev && o.dev.car === car && o.dev.state === 'open');
+
+/* ---------- Pilotmål: virker det uten at du må ringe rundt? ---------- */
+
+/* Transportfirmaet: egne kunder bestiller via Norload uten provisjon */
+function ownCustCard(car) {
+  const own = S.orders.filter(o => o.direct === car), A = Object.entries(S.agree).filter(([, a]) => a.car === car);
+  const spared = own.reduce((a, o) => a + o.price.F * commFor(car) / 100, 0);
+  return `<div class="card"><div class="card-h"><h3>Egne kunder</h3><span class="tag ok">Ingen provisjon</span></div>
+    <p class="small muted" style="margin-top:2px">Kunder med avtale bestiller rett hos dere via Norload, til avtalt pris. Ingen andre ser bestillingene, og Norload tar ikke provisjon. Kunden betaler et ordregebyr på ${kr(S.settings.directFee)}.</p>
+    <div class="list" style="margin-top:8px">${A.map(([sh, a]) => `<div class="li"><span>${esc(orgName(sh))}<span class="small muted" style="display:block">Avtale siden ${a.since}, ${a.disc} % under prislisten</span></span><span class="small">${plural(own.filter(o => o.shipper === sh).length, 'bestilling', 'bestillinger')} i dag</span></div>`).join('') || '<p class="muted small">Ingen kunder med avtale ennå.</p>'}</div>
+    ${spared ? `<p class="small" style="margin-top:8px">Provisjon dere slapp i dag: <b class="num">${kr(spared)}</b></p>` : ''}
+    <button class="btn btn-sm" style="margin-top:10px" data-act="inviteCust">${ic('copy')}Kopier invitasjon til kunder</button></div>`;
+}
+ACT.inviteCust = () => { copyText(`Bestill frakt hos ${CAR('c1').name} i Norload, til avtalt pris: https://norload.no/inviter/vestlast`); toast('Invitasjonen er kopiert. Kunder som bestiller via lenken, går rett til dere.'); };
+
+/* Kunden: fast transportør og avtale, synlig i oversikten */
+function agreeCard(sh) {
+  const A = agreeOf(sh); if (!A) return '';
+  const car = CAR(A.car);
+  return `<div class="card" style="margin-top:16px"><div class="card-h"><h3>Fast transportør</h3><span class="tag ok">Avtale siden ${A.since}</span></div>
+    <p class="small"><b>${esc(car.name)}</b>, ${A.disc} % under prislisten deres. ${esc(A.contact)}.</p>
+    <p class="small muted" style="margin-top:6px">Bestillinger til ${esc(car.name)} går direkte og privat, og koster ${kr(S.settings.directFee)} i ordregebyr. Har de ikke plass, velger dere selv om sendingen skal ut til andre kontrollerte transportører.</p></div>`;
+}
+
+/* ---------- Miljø: ett tydelig tall, noe å sammenligne med, og åpen metode ----------
+   Vi skiller mellom tomme kilometer som får last, og kjøretøykilometer som faktisk forsvinner fra veien. */
+const DIESEL_KG = 3.2, FLIGHT_KG = 250; /* kg CO₂e per liter diesel (brønn til hjul), og per flyreise Oslo–London tur/retur */
+const kgBig = kg => kg >= 10000 ? `${n1(kg / 1000)} tonn` : `${n0(kg)} kg`;
+const eqTxt = kg => { const f = Math.round(kg / FLIGHT_KG); return `Like mye som ca. ${n0(kg / DIESEL_KG)} liter diesel${f >= 1 ? `, eller ${n0(f)} ${f === 1 ? 'flyreise' : 'flyreiser'} Oslo–London tur/retur` : ''}.`; };
+function ecoHero(a, period) {
+  return `<div class="eco" role="group" aria-label="Klimagevinst ${esc(period)}"><div class="eco-main"><span class="eco-n num">${kgBig(a.saved)}</span><span class="eco-l">CO₂e spart ${esc(period)}</span><span class="eco-eq">${esc(eqTxt(a.saved))}</span></div>
+    <div class="eco-side"><span><b class="num">${n0(a.roadKm)} km</b><small>færre kjøretøykilometer på veien</small></span><span><b class="num">${n0(a.fillKm)} km</b><small>med last på biler som ellers kjørte tomme</small></span></div>${a.n ? `<p class="eco-cf small">Spart er bare regnet for ${n0(a.altTrip)} av ${n0(a.n)} sendinger, der alternativet var en egen tur.</p>` : ''}</div>`;
+}
+const ecoMethod = () => `<details class="more eco-m"><summary>Slik regner vi</summary><div class="stack small" style="margin-top:10px;gap:8px">
+  <p><b>Utslipp for sendingen:</b> sendingens andel av turen, fordelt etter vekt, pluss hele omveien. Vi bruker faktorer per biltype i kg CO₂e per km, fra brønn til hjul.</p>
+  <p><b>CO₂e spart:</b> hva en egen tur tur-retur med den minste bilen som passer godset ville sluppet ut, minus utslippet for sendingen.</p>
+  <p><b>Færre kjøretøykilometer:</b> egen tur som slipper å kjøres, minus omveien. Teller bare når sendingen blir med på en tur som kjøres uansett.</p>
+  <p><b>Bare der en egen tur faktisk forsvinner:</b> ved bestilling spør vi hva avsenderen ellers ville gjort. Spart og færre kilometer teller bare når svaret er egen bil, bud eller egen tur med transportør. Var alternativet stykkgods via terminal, å vente, å la være, eller vet avsenderen det ikke, teller vi ingenting spart.</p>
+  <p><b>Tomme km fylt:</b> kilometer der en bil som uansett kjørte, nå har last. Det viser hvor godt bilene brukes, men ikke hvor mye trafikk som forsvinner. Derfor viser vi begge.</p>
+  <p>Én liter diesel regnes som ca. 3,2 kg CO₂e, og en flyreise Oslo–London tur/retur som ca. 250 kg. Prinsippene følger ISO 14083 og GLEC-rammeverket. Tallene i demoen er ikke tredjepartsverifisert.</p></div></details>`;
+/* Mine sendinger: hva kunden selv har spart */
+function ecoMine(rows) {
+  const a = hAgg(rows); if (!(a.saved > 0)) return '';
+  return `<div class="card eco-mine"><div class="eco-mine-n"><span class="num">${kgBig(a.saved)}</span><small>CO₂e spart med Norload</small></div><p class="small">${esc(eqTxt(a.saved))} ${n0(a.roadKm)} km færre på veien, fordi sendingene ble med på turer som ble kjørt uansett. Regnet for ${n0(a.altTrip)} av ${n0(a.n)} sendinger, der alternativet var en egen tur.</p></div>`;
+}
+/* Forsiden: et konkret eksempel, regnet ut med samme metode */
+function ecoExample() {
+  const o = { from: 'a1', to: 'a6', kind: 'pall', qty: 1, kgEach: 300, L: 120, W: 80, H: 120, lift: false, adr: false, reefer: false, fragile: false }, e = co2Estimate(o, 'flex');
+  if (!e) return '';
+  return `<div class="eco eco-x" role="group" aria-label="Eksempel på klimagevinst"><div class="eco-main"><span class="eco-n num">${n1(e.saved)} kg</span><span class="eco-l">CO₂e spart på én pall fra Forus til Bryne</span><span class="eco-eq">Utslippet blir ${n1(e.kg)} kg mot ${n1(e.base)} kg med egen tur tur-retur.</span></div>
+    <div class="eco-side"><span><b class="num">${n0(e.roadKm)} km</b><small>færre kjøretøykilometer på veien</small></span><span><b class="num">${n1(e.saved / DIESEL_KG)} liter</b><small>diesel spart</small></span></div></div>`;
+}
+
+/* ---------- Transportøren bestemmer: hvilke avganger som er åpne, og hva Norload betyr for firmaet ---------- */
+/* Avgangene i dag der bilen kan ta med mer gods. Stengte avganger får ingen nye sendinger fra Norload. */
+let LEGS_OPEN = null; /* Listen holdes åpen mens trafikklederen endrer flere avganger */
+/* Det viktigste tallet per avgang: hvor mange paller til bilen kan ta mellom de to stoppene, og hva én pall gir.
+   Regnet med kostnadsmotoren for akkurat denne bilen: pris etter firmaets regler, og hva bilen sitter igjen med. */
+function legOffer(v, i) {
+  const s = v.segs[i], C = CLASSES[v.cls]; if (!s || !s.from || !s.to || !C.pal) return null;
+  const free = s.own && s.own.special && s.ty !== 'fill' ? (v.sideSpace || 0) : Math.max(0, C.pal - loadOf(s).pal);
+  if (!free) return { free: 0 };
+  const A = ADDR.find(a => a.node === s.from), B = ADDR.find(a => a.node === s.to); if (!A || !B || A.id === B.id) return { free };
+  const o = { id: 'NL-TEST', from: A.id, to: B.id, kind: 'pall', qty: 1, kgEach: 300, L: 120, W: 80, H: 120, sub: 'euro', service: 'flex', lift: false, adr: false, reefer: false, fragile: false, status: 'searching', price: { fixed: false } };
+  const plan = planFill(v, i, o); if (!plan) return { free };
+  const c = assess(v, o, plan); return c && c.econ && usable(c) ? { free, F: c.ask, profit: c.econ.profit, extraMin: c.econ.extraMin } : { free, no: true };
+}
+function legsOpen(v, who) {
+  const L = v.segs.map((s, i) => ({ s, i })).filter(({ s }) => ['load', 'empty', 'fill'].includes(s.ty) && s.t0 >= nowAt() + 5);
+  if (!L.length) return '';
+  const open = L.filter(x => !x.s.shut).length, drv = who === 'drv';
+  const offer = (s, i) => { if (s.shut) return ''; const x = legOffer(v, i); if (!x) return ''; if (!x.free) return '. Ingen ledig pallplass'; return `. Plass til ${plural(x.free, 'pall', 'paller')}${x.F ? `. Én pall til ${kr(x.F)} gir bilen ca. ${kr(x.profit)}` : x.no ? '. Passer ikke flere stopp nå' : ''}`; };
+  return `<details class="legs" style="margin-top:12px" ${LEGS_OPEN === v.id || drv ? 'open' : ''}><summary class="small">${drv ? 'Ledig plass på bilen' : 'Avganger åpne for ledig plass'}: ${open} av ${L.length} avganger åpne</summary>
+    <div class="list" style="margin-top:6px">${L.map(({ s, i }) => `<label class="li chk" style="padding:8px 0"><input type="checkbox" data-chg="legOpen" data-v="${v.id}" data-i="${i}" ${s.shut ? '' : 'checked'} aria-label="Kl. ${clk(s.t0)}, åpen for ledig plass"><span><b>Kl. ${clk(s.t0)}, ${esc(s.from ? nodeName(s.from) + ' – ' + nodeName(s.to) : s.label)}</b><span class="small muted" style="display:block">${s.ty === 'load' ? `Med egen last${s.own ? `, ${n0(s.own.pal)} pall` : ''}` : s.ty === 'fill' ? 'Med gods fra Norload' : 'Uten last'}${s.shut ? (drv ? '. Plassen er brukt: ingen nye sendinger' : '. Stengt: ingen nye sendinger') : offer(s, i)}</span></span></label>`).join('')}</div>
+    <p class="note" style="margin-top:6px">${drv ? 'Er plassen brukt, eller rekker du ikke mer på en avgang? Fjern haken, så får den ingen nye sendinger. Trafikklederen ser det med en gang.' : 'Steng en avgang hvis den er for en kunde dere ikke vil blande med annet gods, eller hvis tiden er knapp. Prisen for én pall er regnet med reglene deres.'}</p></details>`;
+}
+CHG.legOpen = t => {
+  const v = VEH(t.dataset.v), s = v && v.segs[+t.dataset.i]; if (!s) return;
+  s.shut = !t.checked;
+  log(`${v.reg}: avgang kl. ${clk(s.t0)} ${s.from ? nodeName(s.from) + ' – ' + nodeName(s.to) : ''} ${s.shut ? 'stengt for' : 'åpnet for'} ledig plass`, S.session ? S.session.name : 'Trafikkleder');
+  if (!s.shut) bufNudge(v, 0);
+  LEGS_OPEN = v.id; rerender();
+  const el = document.querySelector(`[data-chg="legOpen"][data-v="${v.id}"][data-i="${t.dataset.i}"]`); if (el) el.focus();
+};
+/* Nettoeffekt: det firmaet tjente på Norload i dag, og egne kunder som sendte via nettverket i stedet for direkte */
+function netCard(car) {
+  const C = CAR(car), act = ['confirmed', 'picked', 'delivered'], P = S.settings.plans[planOf(car)];
+  const mine = S.orders.filter(o => o.carrier === car && act.includes(o.status) && o.plan && o.direct !== car), fresh = mine.filter(o => !ownCust(car, o.shipper)), mineOwn = mine.filter(o => ownCust(car, o.shipper));
+  const prof = L => L.reduce((a, o) => a + (o.econ ? o.econ.profit : 0), 0), pay = L => L.reduce((a, o) => a + (o.payout || 0), 0), freshProf = prof(fresh);
+  /* Egne kunder som bestilte via Norload: hva de ellers ville betalt dere direkte (avtalepris for egen tur, anslag) */
+  const agreed = o => { const q = priceQuote(o); return q ? carrierFloor(C, o, q.km, q.cls, false) * (1 - (agreeOf(o.shipper).disc || 0) / 100) : 0; };
+  const lostDiff = mineOwn.reduce((a, o) => a + Math.max(0, agreed(o) - (o.payout || 0)), 0);
+  const away = S.orders.filter(o => ownCust(car, o.shipper) && o.carrier && o.carrier !== car && o.direct !== car && act.includes(o.status) && o.plan), awayKr = away.reduce((a, o) => a + agreed(o), 0);
+  const net = freshProf - lostDiff, noEcon = fresh.filter(o => !o.econ).length;
+  return `<div class="card"><div class="card-h"><h3>Nettoeffekt i dag</h3><span class="tag ${net >= 0 ? 'ok' : 'warn'} num">${net >= 0 ? '+' : '−'}${kr(Math.abs(net))}</span></div>
+    <div class="list" style="margin-top:4px">
+      <div class="li"><span>Ny frakt fra Norload<span class="small muted" style="display:block">${plural(fresh.length, 'sending', 'sendinger')}, ${kr(pay(fresh))} utbetalt. Igjen etter kostnader for omvei, tid og stopp${noEcon ? ` (${noEcon} uten beregning)` : ''}.</span></span><b class="num">+${kr(freshProf)}</b></div>
+      <div class="li"><span>Egne kunder som bestilte via Norload<span class="small muted" style="display:block">${mineOwn.length ? `${plural(mineOwn.length, 'sending', 'sendinger')} som kunne gått direkte. Tapt mot vanlig pris, anslag.` : 'Ingen i dag.'}</span></span><b class="num">${lostDiff ? '−' + kr(lostDiff) : '0 kr'}</b></div>
+      ${away.length ? `<div class="li"><span>Egne kunder hos andre firma<span class="small muted" style="display:block">${plural(away.length, 'sending', 'sendinger')} gikk med andre biler i nettverket. Vanlig pris hos dere: ${kr(awayKr)}.</span></span><b class="num muted">Info</b></div>` : ''}
+    </div>
+    <p class="note" style="margin-top:8px">Før månedsprisen for ${PLAN_NAMES[planOf(car)]} (${P.fee ? kr(P.fee) : '0 kr'}). ${C.ownRule === 'avtale' ? 'Egne kunder får avtalepris på bilene deres, også på ledig plass.' : 'Vil dere ikke gi egne kunder lavere pris på ledig plass, kan dere endre det i Prisregler.'}</p>
+    <button class="btn btn-sm" style="margin-top:8px" data-act="tab" data-r="transport-leder" data-k="priser">Prisregler for faste kunder</button></div>`;
+}
+
+/* ---------- Etterkontroll: anslått og faktisk tid og fortjeneste per stopp ----------
+   Faktisk tid kommer fra sjåførens trykk i appen (ankommet, hentet, levert) og bilens posisjon. Når en adresse systematisk tar
+   lengre tid enn anslaget, foreslår kontrollen å bruke faktisk tid. Da tar nye priser til og fra adressen det med.
+   Demo: de siste fire ukene er laget. To adresser har et innebygd systematisk avvik. */
+const CHECK_SYS = { a5: [26, 'Kø ved porten og adgangskontroll'], a3: [14, 'Venting på kaia, særlig mandager'] };
+const CHECK_MIN = 10; /* avvik under 10 minutter i snitt regnes som støy */
+function checkRows(car) {
+  const R = rng(91 + [...car].reduce((a, c) => a + c.charCodeAt(0), 0)), ads = ['a1', 'a2', 'a3', 'a5', 'a6', 'a7', 'a16', 'a1', 'a2', 'a5'], h = 780, out = [];
+  for (let i = 0; i < 38; i++) {
+    const aid = ads[Math.floor(R() * ads.length)], est = 14 + Math.round(R() * 26), sys = CHECK_SYS[aid] ? CHECK_SYS[aid][0] : 0;
+    const dev = Math.round(sys * (0.75 + R() * 0.5) + (R() * 14 - 7)), pay = 520 + Math.round(R() * 700), cost = est / 60 * h + 40 + R() * 60;
+    out.push({ aid, d: 1 + Math.floor(R() * 27), est, act: Math.max(4, est + dev), pE: pay - cost, pA: pay - cost - dev / 60 * h });
+  }
+  /* Dagens leverte stopp: faktisk tid er anslaget pluss adressens kjente avvik */
+  S.orders.filter(o => o.carrier === car && o.status === 'delivered' && o.econ).forEach(o => { const sys = (CHECK_SYS[o.to] || [0])[0] - adjAt(o.to), est = Math.round(o.econ.extraMin); out.push({ aid: o.to, d: 0, est, act: est + Math.max(0, sys), pE: o.econ.profit, pA: o.econ.profit - Math.max(0, sys) / 60 * o.econ.h }); });
+  return out;
+}
+function checkCard(car) {
+  const rows = checkRows(car), sum = k => rows.reduce((a, r) => a + r[k], 0), pE = sum('pE'), pA = sum('pA'), late = rows.filter(r => r.act - r.est > 15).length;
+  const by = {}; rows.forEach(r => (by[r.aid] = by[r.aid] || []).push(r));
+  const adr = Object.entries(by).map(([aid, L]) => ({ aid, n: L.length, dev: L.reduce((a, r) => a + r.act - r.est, 0) / L.length, kr: L.reduce((a, r) => a + r.pA - r.pE, 0) / L.length })).sort((a, b) => b.dev - a.dev);
+  const flag = adr.filter(a => a.dev >= CHECK_MIN && a.n >= 3), fixed = Object.keys(S.learnAdj || {}).filter(id => S.learnAdj[id] > 0);
+  return `<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Etterkontroll: anslått og faktisk</h3><p class="muted small" style="margin-top:2px">Siste 4 uker, ${plural(rows.length, 'stopp', 'stopp')}. Faktisk tid fra sjåførens trykk i appen og bilens posisjon.</p></div></div>
+    <div class="grid3">${kpi('Anslått igjen for bilene', kr(pE))}${kpi('Faktisk igjen', kr(pA), `${pA >= pE ? '+' : '−'}${kr(Math.abs(pA - pE))} mot anslaget`, pA >= pE ? 'up' : 'down')}${kpi('Stopp over 15 min for lange', n0(late), `av ${n0(rows.length)}`)}</div>
+    ${flag.length ? `<div class="tblw" style="margin-top:12px"><table class="tbl tstack"><thead><tr><th>Adresse</th><th class="r">Stopp</th><th class="r">Lengre enn anslått</th><th class="r">Per stopp</th><th><span class="sr">Handling</span></th></tr></thead><tbody>${flag.map(a => `<tr><td data-l="Adresse"><b>${esc(addr(a.aid).label)}</b>${CHECK_SYS[a.aid] ? `<span class="small muted" style="display:block">${esc(CHECK_SYS[a.aid][1])}</span>` : ''}</td><td class="r" data-l="Stopp">${n0(a.n)}</td><td class="r" data-l="Lengre enn anslått">+${n0(a.dev)} min</td><td class="r" data-l="Per stopp">−${kr(Math.abs(a.kr))}</td><td data-l="Handling">${adjAt(a.aid) ? `<span class="tag ok">Brukt, +${adjAt(a.aid)} min</span>` : `<button class="btn btn-sm" data-act="checkUse" data-a="${a.aid}" data-m="${Math.round(a.dev)}">Bruk faktisk tid</button>`}</td></tr>`).join('')}</tbody></table></div>` : `<p class="small" style="margin-top:10px">Ingen adresser tar systematisk lengre tid enn anslaget.</p>`}
+    ${fixed.length ? `<p class="note" style="margin-top:10px">Justert: ${fixed.map(id => `${esc(addr(id).label)} +${S.learnAdj[id]} min`).join(', ')}. Nye priser til og fra adressene tar det med.</p>` : ''}
+    <p class="note" style="margin-top:8px">Avvik under ${CHECK_MIN} minutter i snitt regnes som støy. I drift justerer Norload anslaget selv etter fem stopp med samme avvik. Her kan dere gjøre det med en gang.</p></div>`;
+}
+ACT.checkUse = t => {
+  const aid = t.dataset.a, m = clamp(+t.dataset.m || 0, 0, 120); if (!addr(aid) || !m) return;
+  S.learnAdj = S.learnAdj || {}; if (S.learnAdj[aid]) return; S.learnAdj[aid] = m;
+  log(`Etterkontroll: stopptid ved ${addr(aid).label} økt med ${m} min`, S.session ? S.session.name : '');
+  toast(`Anslaget for ${addr(aid).sub} er økt med ${m} min. Nye priser tar det med.`); rerender();
+};
+
+/* ---------- Står klar: sendinger som kan vente, og som tildeles første bil som skal forbi ----------
+   Avsenderen sier når sendingen er klar, og når den må være fram: senere i dag, i morgen eller innen en uke. Sendingen står klar
+   hos avsenderen, og ingen bil er bestilt ennå.
+   1. Med en gang: alle biler og dager i vinduet sjekkes. Skal en bil forbi med ledig plass og kort omvei, får den sendingen.
+   2. Etterpå: hver gang en plan endrer seg (nytt oppdrag, ny tur, bil åpnet, plass frigjort), sjekkes sendingene som står klar
+      mot bilen som endret seg. Nye oppdrag gir nye turer med ledig plass, begge veier, så biler som ikke var kjent ved bestilling, fanges opp med en gang.
+   3. Garanti: finner vi ingen før siste trygge tidspunkt, bestiller Norload den billigste bilen som rekker fristen.
+   Kunden betaler prisen til bilen som tar sendingen, og aldri mer enn det en egen bil kostet da sendingen ble satt klar (makspris).
+   Koster garantibilen mer enn makspris, dekker Norload resten. Da slipper bedriften å bestille dyr egen bil «for sikkerhets skyld». */
+const BUF_KM = 15;    /* Maks omvei for å regnes som «forbi»: henting og levering nær ruten bilen kjører uansett */
+const BUF_LEAD = 75;  /* Minutter fra garantibilen bestilles til den kan hente: svar fra firmaet og kjøring dit */
+const BUF_DAYS = 14;  /* Sendinger kan stå klar i inntil to uker */
+const BUF_PREF = 0.01; /* Tidligere er bedre: en tur dag for dag senere må være 1 % billigere for å vinne */
+S.buf = { busy: false, draining: false, dirty: [], retry: new Set(), checks: 0 };
+let BQ = null; /* Står klar-tilbudet for sendingen som fylles ut nå */
+const bAbs = (d, t) => d * 1440 + t, bDay = a => Math.floor(a / 1440), bMin = a => a - bDay(a) * 1440;
+/* «i dag kl. 16», «i morgen kl. 12», «fre 27.11 kl. 16» */
+function bufWhen(a) { const d = bDay(a), t = hhmm(Math.round(bMin(a))); return d <= 0 ? `i dag kl. ${t}` : d === 1 ? `i morgen kl. ${t}` : `${dayShort(d)} kl. ${t}`; }
+const bufWait = () => S.orders.filter(o => o.status === 'klar' && o.buf);
+
+/* Siste trygge tidspunkt. Samme dag: tiden en egen bil trenger fra bestilling til levering.
+   Flere dager: kl. 15 dagen før fristen, så firmaet kan planlegge turen dagen etter. */
+function bufGuardAt(o, B = o.buf) {
+  const r = route(addr(o.from).node, addr(o.to).node), g1 = B.due - (r.min + handlingMin(o) + BUF_LEAD), dd = bDay(B.due), g2 = bAbs(dd - 1, 900);
+  return Math.floor((dd >= 1 && g2 >= B.ready + 120 ? Math.min(g1, g2) : g1) / 15) * 15;
+}
+
+/* ---------- Matching ---------- */
+/* Omvei som regnes som «forbi» når Norload tildeler selv: kort på vanlige strekk, firmaets egen grense på lange tomturer */
+const bufAutoKm = (v, p) => isLongEmpty(v, p) ? detourLimit(v, p) : Math.min(BUF_KM, CAR(v.carrier).maxDetour);
+/* Beste strekk for sendingen på bilens plan dag d. Bare strekk bilen kjører uansett. Bilens egen pris.
+   km: tom for Norloads automatiske grense, 'car' for firmaets grense (sjåfør og trafikkleder velger selv), eller et tall. */
+function bufFit(v, o, d, km) {
+  if (!v.open || !dayOpen(v, d) || (o.declined || []).includes(v.id) || (o.direct && v.carrier !== o.direct)) return null;
+  const oo = { ...o, window: 'asap', price: o.price ? { ...o.price, fixed: false } : null };
+  return onDay(v, d, () => {
+    let best = null;
+    for (const p of fillPlans(v, oo)) {
+      if (p.detourKm > (km == null ? bufAutoKm(v, p) : km === 'car' ? detourLimit(v, p) : km)) continue;
+      const c = assess(v, oo, p);
+      if (!['ok', 'pause'].includes(c.status)) continue;
+      c.day = d; c.co2 = co2For(oo, v, p).kg;
+      if (!best || c.ask < best.ask - 1 || (Math.abs(c.ask - best.ask) <= 1 && c.pickupAt < best.pickupAt)) best = c;
+    }
+    return best;
+  });
+}
+/* Alle biler som skal forbi i vinduet: billigst først, så tidligst, så lavest utslipp */
+function bufCands(o, km) {
+  const out = [], d1 = Math.min(BUF_DAYS, bDay(o.due));
+  for (let d = Math.max(0, bDay(o.ready)); d <= d1; d++) for (const v of S.vehicles) { const c = bufFit(v, o, d, km); if (c) out.push(c); }
+  S.buf.checks++;
+  const r0 = o.ready, score = c => c.ask * (1 + BUF_PREF * Math.max(0, bAbs(c.day, c.pickupAt) - r0) / 1440);
+  return out.sort((a, b) => score(a) - score(b) || a.co2 - b.co2);
+}
+/* Kjør med sperre, så tildelinger som utløser nye planendringer ikke sjekkes midt i en annen */
+function bufRun(fn) { if (S.buf.busy) return null; S.buf.busy = true; try { return fn(); } finally { S.buf.busy = false; } }
+function bufDrain() {
+  if (S.buf.draining) return; S.buf.draining = true;
+  try {
+    for (let k = 0; k < 8 && (S.buf.dirty.length || S.buf.retry.size); k++) {
+      const dirty = S.buf.dirty.splice(0), retry = [...S.buf.retry]; S.buf.retry.clear();
+      for (const id of retry) bufTry(ORD(id));
+      for (const [v, d] of dirty) bufNudge(v, d);
+    }
+  } finally { S.buf.draining = false; }
+}
+/* Bilens plan dag d er endret. Sjekk sendingene som står klar mot akkurat denne bilen, de med kortest frist først. */
+function bufNudge(v, d = 0) {
+  if (!S.buf || !v) return;
+  if (S.buf.busy) { S.buf.dirty.push([v, d]); return; }
+  const wait = bufWait().filter(o => bDay(o.ready) <= d && bDay(o.due) >= d).sort((a, b) => a.due - b.due);
+  if (!wait.length) return;
+  S.buf.checks += wait.length;
+  bufRun(() => { for (const o of wait) { if (o.status !== 'klar') continue; const c = bufFit(v, o, d); if (c) bufCommit(o, c, 'Tildelt av Norload'); } });
+  bufDrain();
+}
+function bufNudgeAll() { for (const o of bufWait()) bufTry(o); }
+/* Full sjekk for én sending: alle biler, alle dager i vinduet */
+function bufTry(o, how = 'Tildelt av Norload') {
+  if (!o || o.status !== 'klar' || !o.buf) return false;
+  if (S.buf.busy) { S.buf.retry.add(o.id); return false; }
+  const ok = bufRun(() => { for (const c of bufCands(o)) if (bufCommit(o, c, how)) return true; return false; });
+  bufDrain();
+  return !!ok;
+}
+
+/* ---------- Pris ---------- */
+/* Reservert makspris til bilen er funnet */
+function bufResPrice(o) { const B = o.buf; return { ...quoteF(o, B.cap, o.price), cap: B.cap, est: B.est, disc: 0, res: true }; }
+/* Prisen til bilen som tok sendingen, aldri over makspris. Garantibil over makspris: kunden betaler maks, Norload resten. */
+function bufPrice(o, F) {
+  const B = o.buf;
+  if (F <= B.cap) return { ...quoteF(o, F, o.price), cap: B.cap, est: B.est, disc: 0, res: false };
+  return { ...quoteF(o, B.cap, o.price), F, comm: F * planComm(null) / 100, cap: B.cap, est: B.est, disc: F - B.cap, res: false };
+}
+const bufPay = (o, biz) => biz ? o.price.net : o.price.total;
+
+/* ---------- Tildeling ---------- */
+/* Gi sendingen til bilen. Prisen settes før planen sjekkes på nytt, så bilen godtar prisen kunden faktisk betaler.
+   opt.force: en person tok sendingen (sjåfør eller trafikkleder), så den godtas med en gang. opt.ask: sjåføren spør trafikklederen. */
+function bufCommit(o, c, how, opt = {}) {
+  const v = c.v, d = c.day || 0, B = o.buf, guard = B.state === 'guard', fill = c.plan.type === 'fill';
+  const seg = fill ? (d ? dayPlan(v, d) : v.segs)[c.plan.segIdx] : null, prev = o.price;
+  o.price = bufPrice(o, guard ? c.ask : Math.min(B.cap, c.ask));
+  const c2 = onDay(v, d, () => assess(v, o, c.plan));
+  if (!usable(c2)) { o.price = prev; return false; }
+  c2.day = d;
+  Object.assign(B, { vid: v.id, at: NOW, how, leg: seg ? planLeg(d ? dayPlan(v, d) : v.segs, c.plan) : '', legTy: !seg ? 'egen' : seg.ty === 'load' ? 'last' : seg.ty === 'fill' ? 'samlast' : 'tom', day: d, kind: c.plan.type, km: Math.max(0, c.plan.detourKm || 0) });
+  if (!guard) B.state = 'match';
+  if (d) { assignWeek(o, c2, how); return true; }
+  const mode = opt.force ? 'auto' : opt.ask ? 'manual' : effMode(v);
+  o.offer = { vid: v.id, status: c2.status, ...(opt.ask ? { ask: true, by: S.session && S.session.name } : {}) };
+  if (seg) o.offer.pin = { from: seg.from, to: seg.to, t0: seg.t0 };
+  if (mode === 'auto' && (opt.force || (c2.status !== 'ext' && !isSpecial(o)))) return accept(o, how, c2) || o.status !== 'klar';
+  o.status = 'pending'; o.vetoEnd = mode === 'veto' && !isSpecial(o) ? Date.now() + S.settings.vetoSec * 1000 : null;
+  log(`${o.id} ${guard ? 'garantibil' : 'står klar'}, sendt til ${v.reg} (${CAR(v.carrier).name}) – ${o.vetoEnd ? 'vetofrist' : 'venter på godkjenning'}`);
+  return true;
+}
+/* Godkjenner firmaet senere, brukes strekket sendingen ble tildelt, hvis det fortsatt finnes */
+function bufPinned(v, o) {
+  const pin = o.buf && o.offer && o.offer.pin; if (!pin) return null;
+  const i = v.segs.findIndex(s => s.from === pin.from && s.to === pin.to && Math.abs(s.t0 - pin.t0) < 60 && s.t0 >= nowAt() + 5);
+  if (i < 0) return null;
+  const c = assess(v, o, planFill(v, i, o));
+  return usable(c) ? c : null;
+}
+/* Sendingen settes klar */
+function bufAttach(o, x) {
+  o.buf = { ready: x.ready, due: x.due, cap: x.cap, est: x.est, state: 'wait', set: NOW, known: x.n, guardAt: x.guardAt };
+  Object.assign(o, { ready: x.ready, due: x.due, week: { from: Math.max(0, bDay(x.ready)), to: Math.min(BUF_DAYS, bDay(x.due)) }, prefer: null, preferDay: 0 });
+  o.buf.guardAt = bufGuardAt(o);
+  o.price = bufResPrice(o);
+  return o;
+}
+function bufStart(o) {
+  const B = o.buf, who = o.shipper === 'p' ? (o.by || 'Privatkunde') : orgName(o.shipper);
+  Object.assign(o, { status: 'klar', offer: null }); B.state = 'wait';
+  log(`${o.id} står klar: ${addr(o.from).sub} – ${addr(o.to).sub}, fram senest ${bufWhen(B.due)}`, who);
+  bufTry(o, 'Tildelt med en gang');
+}
+/* Avslått, eller passet ikke lenger: tilbake til å vente på neste bil som skal forbi */
+function bufBack(o) {
+  const B = o.buf;
+  Object.assign(o, { status: 'klar', offer: null, vetoEnd: null }); Object.assign(B, { state: 'wait', vid: null });
+  o.price = bufResPrice(o);
+  bufTry(o);
+  return false;
+}
+/* Garantien: ingen bil som skulle forbi, tok sendingen før siste trygge tidspunkt. Bestill den billigste bilen som rekker fristen. */
+function bufGuard(o) {
+  const B = o.buf; if (!B || o.status !== 'klar') return false;
+  B.state = 'guard';
+  o.ready = Math.max(B.ready, B.guardAt + 30);
+  const cands = [], d1 = Math.min(BUF_DAYS, bDay(o.due));
+  for (let d = Math.max(0, bDay(o.ready)); d <= d1; d++) for (const v of S.vehicles) {
+    if (!v.open || !dayOpen(v, d) || (o.declined || []).includes(v.id) || (o.direct && v.carrier !== o.direct)) continue;
+    const c = onDay(v, d, () => bestFor(v, { ...o, price: { ...o.price, fixed: false } }));
+    if (usable(c) && c.status !== 'ext') { c.day = d; cands.push(c); }
+  }
+  cands.sort((a, b) => a.ask - b.ask || bAbs(a.day, a.deliverAt) - bAbs(b.day, b.deliverAt));
+  const ok = bufRun(() => { for (const c of cands) if (bufCommit(o, c, 'Garantibil bestilt')) return true; return false; });
+  bufDrain();
+  if (!ok && o.direct) { o.status = 'nomatch'; log(`${o.id}: ${CAR(o.direct).name} har ingen bil som rekker fristen. Kunden velger om sendingen skal ut i nettverket.`, 'Norload'); }
+  else if (!ok) {
+    o.status = 'nomatch';
+    S.risks.unshift({ id: uid('r'), lvl: 'bad', t: `${o.id} står klar, og ingen bil rekker fristen ${bufWhen(B.due)}. Ring kunden og finn en løsning.`, a: 'Ring kunden' });
+    log(`${o.id}: garantien fant ingen bil som rekker fristen`, 'Norload');
+  }
+  return ok;
+}
+
+/* ---------- Demo: klokka går ----------
+   En ny bestilling kommer inn i nettverket, fra der sendingen skal, til der den står klar. Bilen som tar den, kjører forbi avsenderen
+   på vei til hentingen (eller på vei hjem etterpå), og den nye tomme strekningen tar med sendingen som står klar. */
+function bufWithSegs(v, d, segs, fn) {
+  if (!d) { const s0 = v.segs; v.segs = segs; try { return fn(); } finally { v.segs = s0; } }
+  const P = S.week.plans[v.id] || (S.week.plans[v.id] = {}), s0 = dayPlan(v, d); P[d] = segs;
+  try { return fn(); } finally { P[d] = s0; }
+}
+function bufDemoEvent(o) {
+  const B = o.buf, P = addr(o.from).node, D = addr(o.to).node, near = (a, b) => route(a, b).km <= 8, pd = route(P, D);
+  const vs = S.vehicles.filter(v => v.open && !v.foreign && (!o.direct || v.carrier === o.direct) && !fitIssue(v, o) && !(o.declined || []).includes(v.id) && (near(v.base, P) || near(v.base, D)))
+    .sort((a, b) => Math.min(route(a.base, P).km, route(a.base, D).km) - Math.min(route(b.base, P).km, route(b.base, D).km));
+  const aD = ADDR.find(a => a.node === D && a.id !== o.to && !a.isps) || addr(o.to), aP = ADDR.find(a => a.node === P && a.id !== o.from && !a.isps) || addr(o.from);
+  const base = { shipper: o.shipper === 's3' ? 's2' : 's3', from: aD.id, to: aP.id, kind: 'pall', qty: 1, kgEach: 200, L: 120, W: 80, H: 120, service: 'idag', window: 'asap', fragile: false, adr: false, reefer: false, lift: false, recipient: { name: 'Varemottak', tel: '400 00 000' }, payment: 'invoice' };
+  const ded = (v, d, E) => onDay(v, d, () => { const p = planDedicated(v, E); return p ? assess(v, E, p) : null; });
+  for (let d = Math.max(0, bDay(B.ready)); d <= Math.min(BUF_DAYS, bDay(o.due)); d++) for (const v of vs) {
+    if (!dayOpen(v, d)) continue;
+    const E = { ...base, id: '_ev', declined: [], ready: Math.max(B.ready, bAbs(d, d ? DAYSTART : NOW)) + (near(v.base, P) ? pd.min + 10 : 0) };
+    const c = ded(v, d, E);
+    if (!usable(c) || c.status === 'ext') continue;
+    if (!bufWithSegs(v, d, c.segs, () => bufFit(v, o, d))) continue;
+    const e = newOrder({ ...base, ready: E.ready, price: quoteF(E, c.ask) });
+    const ce = ded(v, d, e); if (!usable(ce)) continue;
+    S.orders.unshift(e); log(`${e.id} bestilt: ${addr(e.from).sub} – ${addr(e.to).sub} (I dag, ${kr(e.price.F)})`, orgName(e.shipper));
+    if (d) { ce.day = d; assignWeek(e, ce, 'Auto-godtatt'); } else { e.offer = { vid: v.id, status: ce.status }; accept(e, 'Auto-godtatt', ce); }
+    return { e, v, d };
+  }
+  return null;
+}
+function bufFfwd(o) {
+  const tell = m => { toast(m); rerender(); };
+  if (bufTry(o)) return tell(`En bil som skal forbi, har fått sendingen. Du har fått beskjed.`);
+  const ev = bufDemoEvent(o);
+  if (ev && o.status !== 'klar') return tell(`Ny bestilling i nettverket: ${addr(ev.e.from).sub} – ${addr(ev.e.to).sub} ble tatt av ${ev.v.reg}. Bilen kjører forbi deg, og sendingen din ble med.`);
+  if (bufGuard(o)) return tell(`Ingen bil som skulle forbi, hadde plass før ${bufWhen(o.buf.guardAt)}. Vi har bestilt egen bil som rekker fristen.`);
+  tell('Ingen bil rekker fristen. Norload følger opp sendingen og ringer deg.');
+}
+
+/* ---------- Bestilling: tilbudet «Står klar» ---------- */
+/* Valg for når sendingen er klar, og når den må være fram. Hele timer, og i dag bare fram i tid. */
+function bufReadyOpts(svc) {
+  const out = [[bAbs(0, NOW), 'Nå']];
+  for (let h = Math.floor(NOW / 60) + 1; h <= 16; h++) out.push([bAbs(0, h * 60), `I dag kl. ${h}`]);
+  if (svc !== 'idag') out.push([bAbs(1, 480), 'I morgen kl. 8'], [bAbs(1, 720), 'I morgen kl. 12']);
+  if (svc === 'uke') for (let d = 2; d < BUF_DAYS; d++) out.push([bAbs(d, 480), `${ucf(dayShort(d))} kl. 8`]);
+  return out;
+}
+function bufDueOpts(svc) {
+  const out = [];
+  if (svc !== 'uke') [840, 960, 1080].forEach(t => out.push([bAbs(0, t), `I dag kl. ${hhmm(t)}`]));
+  if (svc !== 'idag') [720, 960].forEach(t => out.push([bAbs(1, t), `I morgen kl. ${hhmm(t)}`]));
+  if (svc === 'uke') for (let d = 2; d <= BUF_DAYS; d++) out.push([bAbs(d, 960), `${ucf(dayShort(d))} kl. 16`]);
+  return out;
+}
+/* En frist gir bare mening hvis det er minst en time å vente før garantien slår inn */
+const bufDueOk = (d, ready, due) => bufGuardAt(d, { ready, due }) >= Math.max(bAbs(0, NOW), ready) + 60;
+function bufDraftWin(d) {
+  const svc = d.service, R = bufReadyOpts(svc), defDue = svc === 'idag' ? bAbs(0, 1080) : svc === 'flex' ? bAbs(1, 960) : bAbs(clamp((d.week && d.week.to) || WEEKN, 2, BUF_DAYS), 960);
+  const w = d.bwin && d.bwin.svc === svc ? d.bwin : (d.bwin = { svc, ready: R[0][0], due: defDue });
+  if (!R.some(x => x[0] === w.ready)) w.ready = R[0][0];
+  const D = bufDueOpts(svc).filter(x => x[0] > w.ready && bufDueOk(d, w.ready, x[0]));
+  if (!D.length) return null;
+  if (!D.some(x => x[0] === w.due)) w.due = (D.find(x => x[0] >= w.due) || D.at(-1))[0];
+  return { R, D, ready: w.ready, due: w.due };
+}
+/* Tilbudet: kjente turer forbi akkurat nå, makspris (det en egen bil koster i vinduet) og typisk pris */
+function bufQuoteDraft(d, biz, dir) {
+  if (!['uke', 'flex', 'idag'].includes(d.service) || d.cutoff) return null;
+  if (dir && S.vehicles.filter(v => v.carrier === dir).every(v => fitIssue(v, d))) return null;
+  const W = bufDraftWin(d); if (!W) return null;
+  return bufQuote({ ...d, shipper: biz ? 's1' : 'p' }, W.ready, W.due, dir);
+}
+function bufQuote(d, ready, due, dir) {
+  const W = { ready, due }, o = { ...d, id: '_bq', direct: dir || null, declined: [], window: 'asap', ready, due, buf: { ready, due, state: 'wait' }, price: null };
+  const ref = priceQuote(o, 'idag'); if (!ref) return null;
+  const cands = bufCands(o);
+  let ded = Infinity;
+  for (let dd = Math.max(0, bDay(W.ready)); dd <= Math.min(BUF_DAYS, bDay(W.due)); dd++) for (const v of S.vehicles) {
+    if (!v.open || !dayOpen(v, dd) || (dir && v.carrier !== dir)) continue;
+    const c = onDay(v, dd, () => { const p = planDedicated(v, o); return p ? assess(v, o, p) : null; });
+    if (usable(c)) ded = Math.min(ded, c.ask);
+  }
+  const cap = Math.max(dir ? agreedF(o, ref.F) : ref.F, ded < Infinity ? ded : 0), best = cands[0] || null, typ = (priceQuote(o, 'flex') || ref).F;
+  return { key: 'buf', kind: 'buf', name: 'Står klar', direct: dir || null, F: cap, cap, est: Math.min(cap, best ? best.ask : typ), ready: W.ready, due: W.due, guardAt: bufGuardAt(o, o.buf),
+    n: new Set(cands.map(c => c.v.id)).size, best, cands, co2: best ? best.co2 : ((co2Estimate(o, 'flex') || {}).kg || 0), tags: [], onTime: 99 };
+}
+const bufBestTxt = c => {
+  const sg = dayPlan(c.v, c.day || 0)[c.plan.segIdx], how = !sg ? '' : sg.ty === 'load' ? ' med last og ledig plass' : sg.ty === 'empty' ? ' uten last' : ' med annet gods og ledig plass';
+  return `${CAR(c.v.carrier).name} skal forbi ${dayLbl(c.day)} kl. ${clk(c.pickupAt)}${how}`;
+};
+function bufCard(x, sel, biz) {
+  const pr = F => offerPrice({ F, direct: x.direct }, biz), b = x.best;
+  return `<button type="button" class="offer buf ${sel ? 'on' : ''}" data-act="pickOffer" data-k="buf" role="radio" aria-checked="${sel}">
+    <span class="o-main"><span class="o-tags"><span class="tag ok">Ledig plass</span><span class="tag">Garantert fram</span></span><b class="o-name">Står klar til en bil skal forbi</b><span class="o-desc">${b ? `${esc(bufBestTxt(b))}, og får sendingen med en gang.` : 'Ingen kjente turer forbi ennå. Nye oppdrag gir nye turer hele dagen, begge veier, og første bil med plass får den.'}</span></span>
+    <span class="o-price num">${b ? 'ca. ' + pr(x.est) : 'maks ' + pr(x.cap)}<small class="o-sub">${b ? 'maks ' + pr(x.cap) : 'ofte ca. ' + pr(x.est)}</small></span>
+    <span class="o-facts"><span><small>Klar</small>${esc(bufWhen(x.ready))}</span><span><small>Fram senest</small>${esc(bufWhen(x.due))}</span><span><small>Biler som skal forbi</small>${x.n || 'Ingen ennå'}</span><span><small>Utslipp</small>ca. ${n1(x.co2)} kg</span></span>
+    <span class="o-foot"><span>${x.direct ? `Bare dere og ${esc(CAR(x.direct).name)} ser sendingen. ` : ''}Har ingen bil tatt den innen ${esc(bufWhen(x.guardAt))}, sender ${x.direct ? 'de' : 'vi'} egen bil. Du betaler aldri mer enn maks.</span></span>
+  </button>`;
+}
+/* Tidslinjen for vinduet: venter på bil som skal forbi (stiplet), så egen bil om nødvendig (hel). Kjente turer er prikker. */
+function bufBar(x, hit) {
+  const a = x.ready, z = Math.max(x.due, a + 1), g = clamp(x.guardAt, a, z), pc = t => (clamp((t - a) / (z - a), 0, 1) * 100).toFixed(1);
+  const dots = hit ? [] : [...new Map((x.cands || []).map(c => [bAbs(c.day, Math.round(c.pickupAt / 15) * 15), c])).keys()].filter(t => t <= g).slice(0, 12);
+  const lbl = hit ? `Hentes ${bufWhen(hit)}, fram senest ${bufWhen(x.due)}.` : `Venter på bil som skal forbi fra ${bufWhen(a)} til ${bufWhen(g)}. Deretter egen bil, fram senest ${bufWhen(x.due)}.${dots.length ? ` ${dots.length} kjente turer forbi.` : ''}`;
+  return `<div class="bbar" role="img" aria-label="${esc(lbl)}"><span class="bb-w" style="width:${pc(g)}%"></span><span class="bb-g" style="left:${pc(g)}%"></span>${dots.map(t => `<span class="bb-p" style="left:${pc(t)}%"></span>`).join('')}${hit ? `<span class="bb-p hit" style="left:${pc(hit)}%"></span>` : ''}<span class="bb-m" style="left:${pc(g)}%"></span></div>
+    <dl class="bb-k"><div><dt>Klar</dt><dd>${esc(bufWhen(a))}</dd></div><div><dt><i class="sw-w"></i>Venter på ledig plass til</dt><dd>${esc(bufWhen(g))}</dd></div><div><dt><i class="sw-g"></i>Fram senest</dt><dd>${esc(bufWhen(x.due))}</dd></div></dl>`;
+}
+function bufWinHtml(d, x) {
+  const W = bufDraftWin(d), opt = (L, v) => L.map(([a, t]) => `<option value="${a}" ${a === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  return `<div class="bufwin"><div class="grid2 keep2 fgrid"><div><label class="lbl" for="bw-ready">Klar for henting</label><select class="inp" id="bw-ready" data-chg="bufWin" data-k="ready">${opt(W.R, W.ready)}</select></div><div><label class="lbl" for="bw-due">Må være fram</label><select class="inp" id="bw-due" data-chg="bufWin" data-k="due">${opt(W.D, W.due)}</select></div></div>
+    ${bufBar(x)}
+    <p class="note">Sendingen står klar hos deg. Hver gang en bil får nytt oppdrag eller ny tur, sjekker vi om den skal forbi med plass. Første som passer, får den, og du får beskjed med en gang.</p></div>`;
+}
+CHG.bufWin = t => { const w = S.draft.bwin; if (!w) return; w[t.dataset.k] = +t.value; S.draft.offer = 'buf'; sendRefresh(); const el = $('#' + t.id); if (el) el.focus(); };
+function bufSum(x, q, d, biz, a, b, r) {
+  const pr = F => offerPrice({ F, direct: x.direct }, biz), ins = insPrem(d);
+  return `<div class="card-h"><h3>Din sending</h3><span class="tag">Står klar</span></div>
+    <div class="list"><div class="li"><span class="muted">Rute</span><span style="text-align:right">${esc(a.sub)} – ${esc(b.sub)}<br><span class="muted small">${n0(r.km)} km, ca. ${hm(r.min)}${r.ferries ? `, ${r.ferries} ferje${r.ferries > 1 ? 'r' : ''}` : ''}</span></span></div>
+    <div class="li"><span class="muted">Gods</span><span style="text-align:right">${esc(goodsTxt(d))}</span></div>
+    <div class="li"><span class="muted">Transportør</span><span style="text-align:right">${x.direct ? `Første bil fra ${esc(CAR(x.direct).name)} som skal forbi` : 'Første bil som skal forbi'}<br><span class="muted small">${x.best ? esc(bufBestTxt(x.best)) : 'Du får beskjed med bil og tid'}</span></span></div>
+    <div class="li"><span class="muted">Tid</span><span style="text-align:right">Klar ${esc(bufWhen(x.ready))}<br>fram senest ${esc(bufWhen(x.due))}</span></div>
+    <div class="li"><span class="muted">Frakt</span><span class="num" style="text-align:right">maks ${kr(q.F)}<br><span class="muted small">${x.best ? 'ca.' : 'ofte ca.'} ${kr(x.est)}</span></span></div><div class="li"><span class="muted">${q.direct ? 'Ordregebyr' : 'Norload-gebyr'}</span><span class="num">${q.direct ? '' : 'maks '}${kr(q.G)}</span></div><div class="li"><span class="muted">Mva. ${S.settings.vat} %</span><span class="num">maks ${kr2(q.vat)}</span></div>${ins ? `<div class="li"><span class="muted">Vareforsikring</span><span class="num">${kr(ins)}</span></div>` : ''}<div class="li"><b>Maks totalt</b><b class="num">${kr2(q.total + ins)}</b></div></div>
+    <div class="callout ok" style="margin-top:12px">Du betaler det turen koster når en bil har fått sendingen, ${x.best ? `trolig ${pr(x.est)}` : `ofte rundt ${pr(x.est)}`}. Har ingen bil som skal forbi tatt den innen ${esc(bufWhen(x.guardAt))}, sender ${x.direct ? esc(CAR(x.direct).name) : 'vi'} egen bil som rekker fristen. Du betaler aldri mer enn ${pr(x.cap)}.</div>${x.direct ? `<p class="note" style="margin-top:10px">Bare dere og ${esc(CAR(x.direct).name)} ser sendingen. Har de ingen bil før fristen, velger dere selv om den skal ut i nettverket.</p>` : ''}
+    <p class="note" style="margin-top:10px">Maks er det en egen bil koster for sendingen akkurat nå. ${d.payment === 'invoice' || biz ? 'Fakturaen viser det turen faktisk kostet.' : 'Vi reserverer maks, og trekker bare det turen kostet.'}</p>`;
+}
+
+/* ---------- Sporing ---------- */
+function bufTrackCard(o, pub) {
+  const B = o.buf; if (!B) return '';
+  const biz = o.shipper !== 'p', v = B.vid && VEH(B.vid) || (o.offer && VEH(o.offer.vid)), car = v && CAR(v.carrier), pay = kr(bufPay(o, biz)), maxp = kr(biz ? quoteF(o, B.cap).net : quoteF(o, B.cap).total);
+  const x = { ready: B.ready, due: B.due, guardAt: B.guardAt, cands: [] };
+  let head, body;
+  if (o.status === 'klar') {
+    const known = bufCands(o);
+    x.cands = known;
+    head = 'Står klar';
+    body = `<p class="small">Vi sjekker sendingen hver gang en bil får ny plan: nytt oppdrag, ny tur eller ledig plass. Første bil som skal forbi ${esc(addr(o.from).sub)} med plass og kort omvei, får den, og du får beskjed med en gang.</p>${bufBar(x)}${pub ? '' : `<div class="list" style="margin-top:4px"><div class="li"><span class="muted">Pris</span><span class="num" style="text-align:right">ofte ca. ${kr(biz ? quoteF(o, B.est).net : quoteF(o, B.est).total)}<br><span class="muted small">maks ${maxp}${biz ? ' eks. mva' : ''}</span></span></div></div>`}`;
+  } else if (o.status === 'pending' && v) {
+    head = 'Bil funnet, venter på svar';
+    body = `<p class="small">${esc(car.name)} skal forbi ${esc(addr(o.from).sub)} og har fått forespørselen.${o.vetoEnd ? ' Den godtas automatisk om litt hvis ingen avslår.' : ' Trafikklederen deres svarer snart.'} Avslår de, venter sendingen på neste bil som skal forbi.</p>${bufBar(x)}`;
+  } else if (B.state === 'guard' && v) {
+    head = 'Egen bil bestilt';
+    body = `<p class="small">Ingen bil som skulle forbi, hadde plass før ${esc(bufWhen(B.guardAt))}. Vi bestilte ${esc(car.name)}, som rekker fristen ${esc(bufWhen(B.due))}.${pub ? '' : o.price.disc ? ` Turen kostet mer enn maks. Du betaler ${pay}, og Norload dekker resten.` : ` Du betaler ${pay}.`}</p>${o.plan ? bufBar(x, bAbs(o.day || 0, o.plan.pickupAt)) : ''}`;
+  } else if (v) {
+    const saved = (biz ? quoteF(o, B.cap).net : quoteF(o, B.cap).total) - bufPay(o, biz);
+    head = 'Tildelt bil som skulle forbi';
+    const how = B.legTy === 'last' ? 'med egen last, og hadde ledig plass til sendingen' : B.legTy === 'samlast' ? 'med annet gods fra Norload, og hadde plass til sendingen' : 'uten last, og tok med sendingen';
+    body = `<p class="small">${esc(car.name)} kjører ${esc(legPhrase(B.leg) || 'strekningen')} uansett ${how}${B.km >= 1 ? `, med ${n0(B.km)} km omvei` : ', uten omvei'}.${pub ? '' : ` Du betaler ${pay}${saved >= 10 ? `, ${kr(saved)} under maks` : ''}.`}</p>${o.plan ? bufBar(x, bAbs(o.day || 0, o.plan.pickupAt)) : ''}`;
+  } else return '';
+  return `<div class="card bufc"><div class="card-h"><h3>${head}</h3>${['klar', 'pending'].includes(o.status) ? '<span class="tag info">Venter på bil</span>' : B.state === 'guard' ? '<span class="tag">Garantibil</span>' : '<span class="tag ok">Ledig plass</span>'}</div>${body}</div>`;
+}
+
+/* ---------- Transportør: sendinger som står klar nær ruten ---------- */
+function bufNearFor(v, d = 0) {
+  const km = 'car';
+  return bufWait().filter(o => (!o.direct || o.direct === v.carrier) && bDay(o.ready) <= d && bDay(o.due) >= d).map(o => ({ o, c: bufFit(v, o, d, km) })).filter(x => x.c);
+}
+function bufNearCard(v) {
+  const L = bufNearFor(v, 0); if (!L.length) return '';
+  const T = S.team[v.carrier], can = !T || T.set.drvTake !== false;
+  return `<div class="bnear"><h4>Står klar nær ruten</h4><p class="small muted">Sendinger som kan vente til en bil skal forbi. Ta dem med hvis det passer dagen din.</p>${L.slice(0, 3).map(({ o, c }) => `<div class="job"><div class="row between" style="align-items:flex-start;gap:12px"><div style="min-width:0"><b>${routeTxt(o)}</b><div class="small muted">${esc(goodsTxt(o))}. Klar ${esc(bufWhen(o.buf.ready))}, fram senest ${esc(bufWhen(o.buf.due))}.</div></div><div style="text-align:right;flex:none"><b class="num nowrap">${kr(c.payout)}</b><div class="small muted">til firmaet</div></div></div>
+    <p class="small" style="margin-top:6px">Hentes ca. kl. ${clk(c.pickupAt)}, omvei ${n0(Math.max(0, c.plan.detourKm))} km.</p><button class="btn btn-sm ${can ? 'btn-g' : ''}" style="margin-top:8px" data-act="bufTake" data-id="${o.id}" data-v="${v.id}" data-d="0">${can ? 'Ta med' : 'Spør trafikklederen'}</button></div>`).join('')}</div>`;
+}
+function bufDispatchCard(car) {
+  const own = S.vehicles.filter(v => v.carrier === car && v.open && !v.foreign), km = 'car', wait = bufWait().filter(o => !o.direct || o.direct === car);
+  const rows = wait.map(o => {
+    let best = null;
+    for (const v of own) for (let d = Math.max(0, bDay(o.ready)); d <= Math.min(BUF_DAYS, bDay(o.due)); d++) { const c = bufFit(v, o, d, km); if (c && (!best || c.ask < best.ask)) best = c; }
+    return { o, c: best };
+  });
+  return `<div class="card"><div class="card-h"><div><h3>Står klar i nettverket</h3><p class="muted small" style="margin-top:2px">Sendinger som kan vente. Første bil som skal forbi med plass og kort omvei, får dem automatisk. Med litt mer omvei kan dere legge dem inn selv.</p></div>${wait.length ? `<span class="tag nl">${wait.length}</span>` : ''}</div>
+    ${rows.length ? `<div class="list">${rows.map(({ o, c }) => `<div class="li"><span><b>${esc(o.id)}, ${routeTxt(o)}</b><span class="small muted" style="display:block">${esc(goodsTxt(o))}. Fram senest ${esc(bufWhen(o.buf.due))}, garantien slår inn ${esc(bufWhen(o.buf.guardAt))}.</span><span class="small" style="display:block">${c ? `${esc(c.v.reg)} kan ta den ${esc(dayLbl(c.day))} ca. kl. ${clk(c.pickupAt)}, omvei ${n0(Math.max(0, c.plan.detourKm))} km, ${kr(c.payout)} til firmaet` : '<span class="muted">Ingen av bilene deres skal forbi i tidsrommet</span>'}</span></span>${c ? `<button class="btn btn-sm" data-act="bufTake" data-id="${o.id}" data-v="${c.v.id}" data-d="${c.day}">Legg inn</button>` : ''}</div>`).join('')}</div>` : '<p class="muted small">Ingen sendinger står klar akkurat nå.</p>'}</div>`;
+}
+ACT.bufTake = t => {
+  const o = ORD(t.dataset.id), v = VEH(t.dataset.v), d = +t.dataset.d || 0;
+  if (!o || o.status !== 'klar') { toast('Sendingen er allerede tildelt en bil'); return rerender(); }
+  const c = v && bufFit(v, o, d, 'car');
+  if (!c) { toast('Sendingen passer ikke bilen lenger'); return rerender(); }
+  const drv = S.session && S.session.role === 'sjafor', T = S.team[v.carrier], ask = drv && T && T.set.drvTake === false;
+  const who = S.session ? S.session.name : 'Trafikkleder', ok = bufRun(() => bufCommit(o, c, drv ? `Tatt med av sjåfør ${who}` : `Lagt inn av ${who}`, ask ? { ask: true } : { force: true }));
+  bufDrain();
+  toast(!ok ? 'Sendingen passer ikke bilen lenger' : ask ? 'Trafikklederen har fått spørsmålet' : `${o.id} er lagt inn${d ? ' ' + dayLbl(d) : ''}. Avsenderen har fått beskjed.`);
+  rerender();
+};
+
+
+/* Startdata: to sendinger står klar og venter, én får bil som skal forbi med en gang */
+const BUF_SEED = [
+  { shipper: 's3', from: 'a12', to: 'a4', kind: 'pall', qty: 4, kgEach: 350, L: 120, W: 80, H: 120, service: 'uke', ready: bAbs(0, NOW), due: bAbs(3, 960) },
+  { shipper: 's2', from: 'a6', to: 'a9', kind: 'pall', qty: 2, kgEach: 300, L: 120, W: 80, H: 120, service: 'uke', ready: bAbs(0, NOW), due: bAbs(4, 960) },
+  { shipper: 's1', by: 'Jonas Berg', from: 'a2', to: 'a10', kind: 'pall', qty: 1, kgEach: 250, L: 120, W: 80, H: 120, service: 'flex', ready: bAbs(0, NOW), due: bAbs(1, 960) }
+];
+function bufSeed(f) {
+  const base = { fragile: false, adr: false, reefer: false, lift: false, window: 'asap', recipient: { name: 'Varemottak', tel: '400 00 000' }, payment: 'invoice', ...f, buf: undefined };
+  const x = bufQuote(base, f.ready, f.due, null), o = newOrder({ ...base, price: quoteF(base, x.cap) });
+  return bufAttach(o, x);
+}
+
+/* ---------- Planlagte turer: transportøren legger inn turer de allerede vet om, gjerne to uker fram ----------
+   En tur blir strekk i bilens plan den dagen: til start, med eller uten last, og tom tilbake. Norload sjekker turen med en gang
+   mot sendinger som står klar og bestillinger som venter, så returlast og ledig plass finnes tidlig, ikke først samme dag.
+   Turer kan også komme automatisk fra TMS. Norload ser bare strekning, tid og ledig plass, ikke kundene på turen. */
+S.trips = [];
+const TRIP_DAYS = 14;
+function tripDef(car) {
+  if (S.tripF && S.tripF.car === car) return S.tripF;
+  const vs = S.vehicles.filter(v => v.carrier === car && !v.foreign), v = vs.find(x => x.id === 'B') || vs[0];
+  let d = 2; for (let k = 1; k < TRIP_DAYS; k++) if (dayOpen(v, k) && !dayPlan(v, k).length) { d = k; break; }
+  return (S.tripF = { car, vid: v.id, d, t: 420, from: 'sola', to: 'bergen', pal: 0, kg: 0, ret: true });
+}
+/* Strekkene i turen. Pause etter 4,5 timer kjøring, som kjøre- og hviletidsreglene krever. */
+function tripSteps(F, v) {
+  const loaded = F.pal > 0 || F.kg > 0, legs = [];
+  if (F.from !== v.base) legs.push(['empty', v.base, F.from, 0, `Til ${nodeName(F.from)}`]);
+  legs.push([loaded ? 'load' : 'empty', F.from, F.to, loaded ? 20 : 0, loaded ? `Planlagt tur: ${nodeName(F.to)}` : `Tom til ${nodeName(F.to)}`, loaded ? { kg: F.kg || F.pal * 350, pal: F.pal } : undefined]);
+  if (loaded) legs.push(['work', 30, 'Lossing', F.to]);
+  if (F.ret && F.to !== v.base) legs.push(['empty', F.to, v.base, 0, `Tom tilbake til ${nodeName(v.base)}`]);
+  const out = []; let drv = 0;
+  for (const st of legs) { const m = ['load', 'empty'].includes(st[0]) ? route(st[1], st[2]).min : 0; if (m && drv + m > 270) { out.push(['pause']); drv = 0; } out.push(st); drv += m; }
+  return out;
+}
+/* Sjekk turen mot bilens plan og firmaets grenser */
+function tripPlan(F) {
+  const v = VEH(F.vid); if (!v) return { err: 'Velg en bil' };
+  if (F.from === F.to) return { v, err: 'Velg et annet sted å kjøre til' };
+  const L = limOf(CAR(v.carrier)), pre = F.from !== v.base ? route(v.base, F.from).min : 0;
+  const segs = buildSegs(tripSteps(F, v), F.t - pre), t0 = segs[0].t0, t1 = segs.at(-1).t1, drive = segs.reduce((a, s) => a + (s.drive || 0), 0);
+  if (!F.d && t0 < NOW + 15) return { v, err: `Avgangen har vært, eller er for nær. Klokka er ${clk(NOW)}.` };
+  if (t0 < 300) return { v, err: `Bilen må starte kl. ${clk(t0)} for å nå ${nodeName(F.from)} til avgang. Velg senere avgang.` };
+  const day = F.d ? dayPlan(v, F.d) : v.segs, clash = day.find(s => s.ty !== 'pause' && s.t0 < t1 && s.t1 > t0);
+  if (clash) return { v, err: `Bilen har allerede «${clash.label}» kl. ${clk(clash.t0)}–${clk(clash.t1)} den dagen. Velg en annen tid eller bil.` };
+  if (drive > 540) return { v, err: `Turen gir ${hm(drive)} kjøring. Grensen er 9 timer per dag.` };
+  if (F.ret && t1 > L.home) return { v, err: `Bilen er tilbake kl. ${clk(t1)}, etter grensen deres kl. ${clk(L.home)}. Velg tidligere avgang.` };
+  return { v, segs, t0, t1, drive, open: !F.d || dayOpen(v, F.d) };
+}
+/* Hva turen kan ta med seg: tomme strekk, og hvor mye omvei Norload kan bruke på dem */
+function tripPreview(F, p) {
+  if (p.err) return `<div class="callout warn" style="margin-top:10px" role="status">${esc(p.err)}</div>`;
+  const v = p.v, r = route(F.from, F.to), loaded = F.pal > 0 || F.kg > 0;
+  const empties = p.segs.filter(s => s.ty === 'empty' && s.km >= 1).map(s => ({ s, lim: detourLimit(v, { type: 'fill', onLoad: false, base: { km: s.km } }), sl: longSlack(v, { type: 'fill', onLoad: false, base: { km: s.km } }) }));
+  const longs = empties.filter(x => x.sl);
+  return `<div class="callout info" style="margin-top:10px" role="status"><b style="color:var(--ink)">${esc(nodeName(F.from))} – ${esc(nodeName(F.to))}: ${n0(r.km)} km, ca. ${hm(r.min)}${loaded ? `, ${n0(F.pal)} pall om bord` : ', uten last'}.</b> Bilen er ${F.ret ? 'tilbake' : 'framme'} ca. kl. ${clk(p.t1)}.
+    ${empties.length ? `<span style="display:block;margin-top:4px">${plural(empties.length, 'tomt strekk', 'tomme strekk')} kan fylles: ${empties.map(x => `${esc(nodeName(x.s.from))} – ${esc(nodeName(x.s.to))} (${n0(x.s.km)} km)`).join(', ')}.</span>` : ''}
+    ${longs.length ? `<span style="display:block;margin-top:4px">Lang tomtur: gods på veien kan gi inntil ${Math.max(...longs.map(x => x.lim))} km omvei, med ${longs[0].sl} min ekstra lastetid per stopp.</span>` : ''}
+    ${p.open ? '' : '<span style="display:block;margin-top:4px">Kjøregrensene deres stenger for Norload-oppdrag denne dagen. Turen legges inn, men får ikke last før dere åpner dagen.</span>'}</div>`;
+}
+function tripCard(car) {
+  const F = tripDef(car), vs = S.vehicles.filter(v => v.carrier === car && !v.foreign), v = VEH(F.vid), p = tripPlan(F), C = v ? CLASSES[v.cls] : null;
+  const places = Object.entries(NODES).filter(([, n]) => n[2]).map(([k, n]) => [k, n[2]]).sort((a, b) => a[1].localeCompare(b[1], 'nb'));
+  const opt = (L, val) => L.map(([k, t]) => `<option value="${k}" ${String(k) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const days = [...Array(TRIP_DAYS).keys()].map(d => [d, d === 0 ? 'I dag' : d === 1 ? 'I morgen' : ucf(dayShort(d))]);
+  const times = []; for (let t = 300; t <= 1140; t += 30) times.push([t, clk(t)]);
+  const mine = S.trips.filter(T => VEH(T.vid) && VEH(T.vid).carrier === car);
+  const onTrip = T => S.orders.filter(o => (o.vid === T.vid || (o.status === 'pending' && o.offer && o.offer.vid === T.vid)) && (o.day || 0) === T.d && o.plan && o.plan.pickupAt >= T.t0 - 1 && o.plan.pickupAt <= T.t1).length;
+  return `<div class="card trips" id="trips"><div class="card-h"><div><h3>Planlagte turer</h3><p class="muted small" style="margin-top:2px">Legg inn turer dere allerede vet om, gjerne to uker fram. Da ser Norload etter last begge veier med en gang, ikke først samme dag.</p></div></div>
+    <div class="tripf">
+      <div><label class="lbl" for="tr-v">Bil</label><select class="inp" id="tr-v" data-chg="tripF" data-k="vid">${opt(vs.map(x => [x.id, `${x.reg}, ${x.name}`]), F.vid)}</select></div>
+      <div><label class="lbl" for="tr-d">Dag</label><select class="inp" id="tr-d" data-chg="tripF" data-k="d">${opt(days, F.d)}</select></div>
+      <div><label class="lbl" for="tr-t">Avgang</label><select class="inp" id="tr-t" data-chg="tripF" data-k="t">${opt(times, F.t)}</select></div>
+      <div><label class="lbl" for="tr-f">Fra</label><select class="inp" id="tr-f" data-chg="tripF" data-k="from">${opt(places, F.from)}</select></div>
+      <div><label class="lbl" for="tr-to">Til</label><select class="inp" id="tr-to" data-chg="tripF" data-k="to">${opt(places, F.to)}</select></div>
+      <div><label class="lbl" for="tr-p">Paller om bord</label><input class="inp num" id="tr-p" type="number" inputmode="numeric" min="0" max="${C ? C.pal : 33}" value="${F.pal}" data-chg="tripF" data-k="pal" aria-describedby="tr-p-h"><span class="small muted" id="tr-p-h">0 når bilen kjører tom</span></div>
+    </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="tr-r" data-chg="tripF" data-k="ret" ${F.ret ? 'checked' : ''}><span>Kjører tom tilbake til ${esc(v ? nodeName(v.base) : '')}</span></label>
+    ${tripPreview(F, p)}
+    <div class="row wrapx" style="margin-top:12px;gap:10px"><button class="btn btn-p" data-act="tripAdd" ${p.err ? 'disabled' : ''}>Legg inn turen</button></div>
+    ${mine.length ? `<h4 style="margin-top:16px">Lagt inn</h4><div class="list">${mine.map(T => { const V = VEH(T.vid), n = onTrip(T); return `<div class="li"><span><b>${esc(T.d ? ucf(dayShort(T.d)) : 'I dag')} kl. ${clk(T.t)}, ${esc(V.reg)}</b><span class="small muted" style="display:block">${esc(nodeName(T.from))} – ${esc(nodeName(T.to))}${T.pal ? `, ${n0(T.pal)} pall om bord` : ', uten last'}${T.ret ? `, tom tilbake til ${esc(nodeName(V.base))}` : ''}</span><span class="small" style="display:block">${n ? `${plural(n, 'sending', 'sendinger')} fra Norload på turen` : 'Ingen sendinger på turen ennå'}${T.props ? `. ${plural(T.props, 'forslag', 'forslag')} til last` : ''}.</span></span></div>`; }).join('')}</div>` : ''}
+    <p class="note" style="margin-top:12px">Turer kan også komme automatisk fra TMS. Norload ser bare strekning, tid og ledig plass, ikke kundene på turen.</p></div>`;
+}
+CHG.tripF = t => {
+  const F = S.tripF, k = t.dataset.k;
+  F[k] = k === 'ret' ? t.checked : ['d', 't', 'pal'].includes(k) ? Math.max(0, Math.round(+t.value || 0)) : t.value;
+  if (k === 'pal') F.kg = 0;
+  rerender();
+  setTimeout(() => { const el = document.getElementById(t.id); if (el) el.focus(); }, 0);
+};
+ACT.tripAdd = () => {
+  const F = S.tripF, p = tripPlan(F); if (p.err) { toast(p.err); return rerender(); }
+  const v = p.v, d = F.d, day = d ? dayPlan(v, d) : v.segs, merged = [...day, ...p.segs].sort((a, b) => a.t0 - b.t0);
+  if (d) S.week.plans[v.id][d] = merged; else v.segs = merged;
+  const mineNow = () => S.orders.filter(o => o.vid === v.id || (o.offer && o.offer.vid === v.id)).map(o => o.id), before = new Set(mineNow());
+  bufNudge(v, d);
+  const got = mineNow().filter(id => !before.has(id)).length;
+  const props = d ? weekProposals(v.carrier).fills.filter(f => f.c.v.id === v.id && f.c.day === d).length : jobsFor(v).length;
+  const T = { id: uid('T'), vid: v.id, d, t: F.t, t0: p.t0, t1: p.t1, from: F.from, to: F.to, pal: F.pal, ret: F.ret, at: NOW, by: S.session ? S.session.name : 'Trafikkleder', got, props };
+  S.trips.unshift(T);
+  log(`Planlagt tur lagt inn: ${v.reg} ${d ? dayShort(d) : 'i dag'} kl. ${clk(F.t)}, ${nodeName(F.from)} – ${nodeName(F.to)}${F.ret ? `, tom tilbake til ${nodeName(v.base)}` : ''}`, T.by);
+  toast(`Turen er lagt inn.${got ? ` ${plural(got, 'sending som sto klar, fikk plass', 'sendinger som sto klar, fikk plass')}.` : ''}${props ? ` ${plural(props, 'forslag', 'forslag')} til last på turen.` : got ? '' : ' Norload sjekker turen hver gang nye sendinger kommer inn.'}`);
+  rerender();
+};
+ACT.toTrips = () => { const el = document.getElementById('tr-v'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } };
+
+/* ---------- Dekning: fikk kundene ledig plass på en bil som allerede kjørte, innenfor det de valgte? ----------
+   Hver sending får ett utfall:
+   ledig  = plass på en tur bilen kjørte uansett (tom, med egen last eller sammen med annet gods), innenfor kundens vindu
+   valgt  = kunden fikk tilbud om ledig plass, men valgte egen tur (for eksempel for å få det raskere)
+   vanlig = måtte få egen tur: garantibil fra Står klar, samlet tur, partnernett eller egen bil
+   venter = står klar, planlegges, leter etter bil eller venter på svar fra firmaet
+   Dekning = (ledig + valgt) / (ledig + valgt + vanlig): andelen som fikk opp en reell ledig plass innenfor det de valgte.
+   I dag = sendingsregisteret for i dag (allerede håndtert) + sendingene som er i spill nå. */
+ /* andel av sendingene som kan vente, som skal få ledig plass */
+/* Hvorfor sendingen fikk det utfallet den fikk */
+/* Historikk fra sendingsregisteret: hele uker (mandag–søndag) og strekningene der dekningen er lavest */
+
+/* ---------- Effekt: tre tall som holdes adskilt ----------
+   Nye kroner til transportørene (etter bilens kostnader), tomme km som får last, og kjøretøykilometer som faktisk forsvinner.
+   Det siste teller bare der avsenderen svarte at alternativet var en egen tur. */
+
+/* ---------- Andel hos faste kunder ----------
+   Markedsandel som kan etterprøves: hvor mange av kundens egnede sendinger i måneden som går via Norload, og hvilken kanal
+   de brukte før. Uten forrige kanal kan ikke en økning tilskrives at kunden gikk fra Lastet.no eller andre. */
+
+/* ---------- Faste sendinger: samme gods, rute og ukedag hver uke ----------
+   Tilbakevendende frakt på faste strekninger gir varig vekst: én avtale, sendinger uke etter uke uten nytt salg.
+   Hver sending prises og bekreftes for seg, etter bilenes egne regler. Kunden kan stoppe når som helst. */
+const MONTHS_NO = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+const todayD = () => new Date(TODAY + 'T12:00:00Z');
+function repNext(r) { const t = todayD(), d = (r.wd - t.getUTCDay() + 7) % 7 || 7, n = new Date(t.getTime() + d * 864e5); return `${WD[n.getUTCDay()]} ${n.getUTCDate()}. ${MONTHS_NO[n.getUTCMonth()]}`; }
+/* Demo: tre faste sendinger som har gått noen uker */
+S.repeats = [
+  { id: 'FS-101', shipper: 's1', from: 'a2', to: 'a1', goods: '2 europaller', wd: 2, carrier: 'c1', since: '6. oktober', sent: 7, active: true, orders: [] },
+  { id: 'FS-102', shipper: 's1', from: 'a2', to: 'a6', goods: '4 kolli', wd: 4, carrier: 'c2', since: '29. oktober', sent: 4, active: true, orders: [] },
+  { id: 'FS-103', shipper: 's2', from: 'a6', to: 'a1', goods: '1 europall', wd: 1, carrier: 'c1', since: '13. oktober', sent: 6, active: true, orders: [] }
+];
+const repOf = o => o && o.repeat ? S.repeats.find(r => r.id === o.repeat) : null;
+const repCarrier = r => { const o = r.orders.length ? ORD(r.orders.at(-1)) : null; return (o && o.carrier) || r.carrier; };
+const repTag = o => { const r = repOf(o); return r && r.active ? ` <span class="tag ok">Fast hver ${WD[r.wd]}</span>` : ''; };
+function repeatAdd(o) {
+  const wd = (todayD().getUTCDay() + (o.day || 0)) % 7;
+  const r = { id: 'FS-' + (101 + S.repeats.length), shipper: o.shipper, from: o.from, to: o.to, goods: goodsTxt(o), wd, carrier: null, since: `${todayD().getUTCDate()}. ${MONTHS_NO[todayD().getUTCMonth()]}`, sent: 1, active: true, orders: [o.id] };
+  S.repeats.push(r); o.repeat = r.id;
+  log(`Fast sending ${r.id}: ${addr(r.from).sub} – ${addr(r.to).sub} hver ${WD[wd]}`, S.session ? S.session.name : '');
+  return r;
+}
+/* Sporing: hvilken fast sending denne hører til, og når neste kommer */
+function repeatTrack(o) {
+  const r = repOf(o); if (!r) return '';
+  return `<div class="callout ${r.active ? 'info' : ''}" style="margin-top:12px"><div class="row between wrapx"><span>${r.active ? `Fast sending hver ${WD[r.wd]}. Neste: ${repNext(r)}. Du får pris og bekreftelse før hver sending.` : `Fast sending hver ${WD[r.wd]} er stoppet.`}</span><button class="btn btn-sm" data-act="repToggle" data-id="${r.id}">${r.active ? 'Stopp fast sending' : 'Start igjen'}</button></div></div>`;
+}
+/* Bedriften: alle faste sendinger, med neste dato og hvem som kjører */
+function repeatCard(org) {
+  const L = S.repeats.filter(r => r.shipper === org);
+  return `<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Faste sendinger</h3><p class="muted small" style="margin-top:2px">Samme gods, rute og ukedag hver uke. Hver sending får sin egen pris og bekreftelse.</p></div><button class="btn btn-sm" data-act="nav" data-to="send">${ic('plus')}Ny fast sending</button></div>
+    ${L.length ? `<div class="list">${L.map(r => { const c = repCarrier(r); return `<div class="li"><span style="min-width:0"><b>${esc(addr(r.from).sub)} – ${esc(addr(r.to).sub)}, hver ${WD[r.wd]}</b><span class="small muted" style="display:block">${esc(r.goods)}. ${r.active ? `Neste: ${repNext(r)}` : 'Stoppet'}. ${plural(r.sent, 'sending', 'sendinger')} siden ${esc(r.since)}${c ? `, kjøres av ${esc(CAR(c).name)}` : ''}.</span></span><button class="btn btn-sm" data-act="repToggle" data-id="${r.id}">${r.active ? 'Stopp' : 'Start igjen'}</button></div>`; }).join('')}</div>` : '<p class="muted small">Ingen ennå. Kryss av for «Fast sending hver uke» når du bestiller.</p>'}</div>`;
+}
+/* Norload: hvor mye som gjentar seg uten nytt salgsarbeid */
+ACT.repToggle = t => { const r = S.repeats.find(x => x.id === t.dataset.id); if (!r) return; r.active = !r.active; log(`Fast sending ${r.id} ${r.active ? 'startet igjen' : 'stoppet'}`, S.session ? S.session.name : ''); toast(r.active ? `Fast sending startet igjen. Neste: ${repNext(r)}` : 'Fast sending stoppet. Ingen nye sendinger bestilles.'); rerender(); };
+
+/* ---------- Oppstart ---------- */
+window.addEventListener('hashchange', () => { if (!$('#sheet-wrap').classList.contains('hide')) closeSheet(); render(); });
+/* Forsiden ligger ferdig i HTML-en for søkemotorer og rask visning. Her tar appen over.
+   På forsiden bookes eksempeloppdragene etterpå, i små biter. Andre sider får dem med en gang (se render). */
+$('#view').removeAttribute('data-pre');
+{ const v = document.getElementById('view'), fixH1 = () => { if (v.querySelector('h1')) return; const t = v.querySelector('.page-h h2') || v.querySelector('h2'), h = document.createElement('h1'); h.className = 'sr'; h.textContent = (t ? t.textContent.trim() : '') || document.title.replace(/ – Norload$/, ''); v.prepend(h); }; new MutationObserver(fixH1).observe(v, { childList: true }); }
+render();
+window.__nlReady = true;
+if (S.route === 'hjem') seedLater(() => repaintMaps());
+const pulse = setInterval(tick, 1000);
+
+
+}
+</script>
+</body>
+</html>
