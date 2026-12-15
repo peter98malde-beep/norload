@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0b4a5a">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-mnmeHCY3krSdTbfsm6M86UPk0t3hrOahYbskNcjmMHU=' 'sha256-Ts1+EP4fES+8zy13pJdnJLy/05cjOv3WuTe5QEA7ujg='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-gai+3viqicnHFnUs02xIWJ4fRn1+uxo9RG0PvJJfj20=' 'sha256-mTnMqKAHV+ZhC97vQJotbm2ZmSirUSkqnB7ctVySe7c='; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Norload">
 <meta property="og:locale" content="nb_NO">
@@ -1055,7 +1055,7 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
   /* ---------- driver UI (consent + "deler posisjon" indicator) ---------- */
   var UI_ID = 'nl-gps-ind';
   function el(tag, css, html) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '"', "'": '&#39;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '&#39;' }[c]; }); }
   function askConsent(code) {
     if (!hasDoc) return Promise.resolve(true);
     return new Promise(function (resolve) {
@@ -1264,7 +1264,7 @@ details.rinfo ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var
 /* ---------- Grunnfunksjoner ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '"', "'": '&#39;' }[c]));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '&#39;' }[c]));
 const NB0 = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
 const NB1 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const NB2 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
