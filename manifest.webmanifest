@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Norload",
-  "short_name": "Norload",
-  "description": "Send frakt med biler som allerede kjører ruten.",
+  "name": "Jadar",
+  "short_name": "Jadar",
+  "description": "Hver rute, begge veier. Send frakt med biler som allerede kjører ruten.",
   "lang": "nb",
   "dir": "ltr",
   "start_url": "./",
