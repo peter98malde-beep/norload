@@ -19,7 +19,7 @@
 <meta name="application-name" content="Bivia">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xgN+f56EDsMgoUg8+/k9FV47XQVsRW9O3pN+ARvVxCs=' 'sha256-IVrEOSrjVnkHMagHwjr13iPg+Fye6ztys2GHSmL8i80=' 'sha256-TUen+uVsEOMQS078YNRnprWeSz4mDctgVgoxSxxwMF0=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-K0gntZMDHBL17EGBZhvw6UB9nraGMxgaAuX6EBEY0U8=' 'sha256-PicZmUlX4aP6B9JQZsp/B/VxE5fM7CvOAMTfPwV03GM=' 'sha256-RcnG097YP1l72PF/S03WJDIOLG3vULD7IYsrcs6mqoA=' 'sha256-4bZ1LVGj9zsfJe4nfQYDxFIud1H8xZoi/TjZW8Yxmew=' 'sha256-Nu93+fsCFIMKLW1AdgzAdwYXN4ezR+gTvAFe2t20s1U=' 'sha256-SDzXDUQZEsQbpGo54iBxOZ57w+5hIlLknoSxsW54BvU='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/terrarium/ https://cache.kartverket.no https://server.arcgisonline.com https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xgN+f56EDsMgoUg8+/k9FV47XQVsRW9O3pN+ARvVxCs=' 'sha256-IVrEOSrjVnkHMagHwjr13iPg+Fye6ztys2GHSmL8i80=' 'sha256-TUen+uVsEOMQS078YNRnprWeSz4mDctgVgoxSxxwMF0=' 'sha256-LRyG2EndgJG3bS2XMQM1vL/usekhfko3bP8hbTKn1rU=' 'sha256-K0gntZMDHBL17EGBZhvw6UB9nraGMxgaAuX6EBEY0U8=' 'sha256-PicZmUlX4aP6B9JQZsp/B/VxE5fM7CvOAMTfPwV03GM=' 'sha256-RcnG097YP1l72PF/S03WJDIOLG3vULD7IYsrcs6mqoA=' 'sha256-LiC3UB3gKgIi2Vh0vtnW3DHXBePsi3Bwy3lKKZyrh5s=' 'sha256-Nu93+fsCFIMKLW1AdgzAdwYXN4ezR+gTvAFe2t20s1U=' 'sha256-SDzXDUQZEsQbpGo54iBxOZ57w+5hIlLknoSxsW54BvU='; style-src 'unsafe-inline'; img-src 'self' data: blob: https://jugvmoaiohzmjhdjkpbd.supabase.co; worker-src 'self' blob:; manifest-src 'self'; child-src blob:; font-src data:; connect-src https://ws.geonorge.no https://jugvmoaiohzmjhdjkpbd.supabase.co wss://jugvmoaiohzmjhdjkpbd.supabase.co https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/terrarium/ https://cache.kartverket.no https://server.arcgisonline.com https://valhalla1.openstreetmap.de https://router.project-osrm.org; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bivia">
 <meta property="og:locale" content="nb_NO">
@@ -1788,6 +1788,19 @@ html.lang-foreign #sheet .inc-item .i18n-vv,.lang-foreign #sheet .inc-item .i18n
 .map.b3>svg,.map.b3 .b3-overlay{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .map.b3 .map-ctrl{z-index:5}
 .map.b3.b3-gl>svg>*{pointer-events:none}
+
+/* MapLibre mottar alle bevegelser direkte på kartflaten. */
+.map.b3.b3-gl>.map-gl{pointer-events:auto;touch-action:none;overscroll-behavior:contain}
+.map.b3.b3-gl .maplibregl-canvas-container,.map.b3.b3-gl .maplibregl-canvas{pointer-events:auto;touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.map.b3.b3-gl>svg,.map.b3.b3-gl>svg *,.map.b3.b3-gl>.b3-overlay,.map.b3.b3-gl>.b3-overlay *,
+.map.b3.b3-gl .map-eta,.map.b3.b3-gl .map-eta *,.map.b3 .map-scale,.map.b3 .map-attr,.map.b3 .b3-replay-note{pointer-events:none!important}
+.map.b3 .b3-layers,.map.b3 .b3-view{pointer-events:none}
+.map.b3 .b3-layers>button,.map.b3 .b3-layers>.b3-layer-menu,.map.b3 .b3-view>div,.map.b3 .b3-view>button{pointer-events:auto}
+#view .b3-hero>.b3-sheet{pointer-events:auto}
+#view .b3-hero .b3-peek{cursor:pointer;touch-action:auto}
+#view .b3-hero .b3-handle{top:0;width:120px;height:22px;background:transparent;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#view .b3-hero .b3-handle::after{content:"";position:absolute;left:50%;top:8px;width:38px;height:4px;transform:translateX(-50%);border-radius:4px;background:var(--b3-line)}
+#view .b3-hero.b3-dragging .b3-handle{cursor:grabbing}
 </style>
 <style id="spare-css">.sp-none{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface2);color:var(--ink)}
 .sp-none p{margin:0}.sp-none p+p{margin-top:3px}
@@ -3678,7 +3691,62 @@ const B3 = (() => {
     b.styleLayer = KART.layer;
     gl.map.on('style.load', () => install(st));
     gl.map.on('load', () => { applyDimension(gl); if(gl.b3pending){gl.b3pending=false;if(b.styleLayer!==KART.layer)reload(gl);} install(st); b.pendingFit = !b.follow && !st.userAt; mapDraw(st); });
-    gl.map.on('move', () => { if (active(st)) project(st); });
+    nativeHandlers(st,gl);
+    applyPadding(st,gl);
+    const box=st.el.querySelector('.map-gl');
+    if(box)box.removeAttribute('aria-hidden');
+    gl.map.getCanvas().setAttribute('aria-label',MAPCFG[st.id].label||'Kart');
+    const m=gl.map;
+    // MapLibre 5 can omit originalEvent from scroll-wheel zoom events.
+    // Remember only the input itself; MapLibre still performs the zoom.
+    let wheelEvent=null;
+    m.getCanvasContainer().addEventListener('wheel',e=>{if(m.scrollZoom.isEnabled())wheelEvent=e;},{passive:true});
+    m.on('zoomend',()=>{if(!m.scrollZoom.isActive())wheelEvent=null;});
+    for(const type of ['dragstart','zoomstart','rotatestart','pitchstart','movestart']){
+      m.on(type,e=>{
+        // Keyboard panning emits only movestart in MapLibre.
+        if(type==='movestart'&&(!e||!e.originalEvent||e.originalEvent.type!=='keydown'))return;
+        const original=e&&(e.originalEvent||(type==='zoomstart'&&wheelEvent&&m.scrollZoom.isZooming()?wheelEvent:null));
+        if(!original||gl.dead||st.gl!==gl)return;
+        stopNative(st,false);
+        st.anim=false;st.animGen=(st.animGen||0)+1;
+        st.userAt=Date.now();b.tween=null;b.pendingFit=false;
+        b.userMoving=true;
+        if(b.follow){b.follow=false;controls(st);}
+      });
+    }
+    m.on('move',()=>{
+      if(gl.dead||st.gl!==gl)return;
+      if(b.userMoving)captureCamera(st,m);
+      if(active(st))project(st);
+    });
+    m.on('moveend',()=>{
+      if(gl.dead||st.gl!==gl||!b.userMoving)return;
+      captureCamera(st,m);
+      b.userMoving=false;
+      st.userAt=Date.now();
+      applyPadding(st,gl);
+      mapDraw(st);
+      if(active(st))updateTraffic(st);
+    });
+    // Marker overlays let all touches through; only a completed click opens a marker.
+    m.on('click',e=>{
+      const layers=st.el.querySelector('.b3-layers');
+      if(layers&&layers.classList.contains('open')){layers.classList.remove('open');layers.firstElementChild.setAttribute('aria-expanded','false');}
+      if(!active(st)||!b.overlay)return;
+      const r=m.getCanvas().getBoundingClientRect(),x=r.left+e.point.x,y=r.top+e.point.y;
+      const candidates=Array.from(b.overlay.querySelectorAll('.b3-traffic button'));
+      const eta=st.el.querySelector('.map-eta');if(eta)candidates.unshift(eta);
+      let best=null,bd=Infinity;
+      for(const c of candidates){
+        const q=c.getBoundingClientRect(),mk=c.closest('.b3-marker');
+        if(!q.width||!q.height||getComputedStyle(c).display==='none'||(mk&&mk.style.visibility==='hidden'))continue;
+        if(x<q.left||x>q.right||y<q.top||y>q.bottom)continue;
+        const d=Math.hypot(x-(q.left+q.right)/2,y-(q.top+q.bottom)/2);
+        if(d<bd){best=c;bd=d;}
+      }
+      if(best)best.click();
+    });
     gl.map.getCanvas().addEventListener('webglcontextlost', e => {
       e.preventDefault();
       if (gl.dead) return;
@@ -3892,13 +3960,70 @@ const B3 = (() => {
     if (hero(st) && !st.el.classList.contains('map-fs')) {
       const peekEl = st.el.closest('.b3-hero').querySelector('.b3-peek');
       const ph = peekEl ? peekEl.offsetHeight : 100;
+      if(matchMedia('(min-width:900px)').matches)return {l:36,r:Math.max(120,W-452),t:Math.min(70,H*.22),b:H-70};
       return { l: 36, r: W - 64, t: Math.min(165, H * .28), b: Math.max(H * .5, H - ph - 80) };
     }
     return { l: 28, r: W - 55, t: Math.min(70, H * .22), b: H - Math.min(65, H * .2) };
   }
 
+  function nativeHandlers(st, gl = st.gl) {
+    if(!gl||!gl.map||gl.dead)return;
+    const m=gl.map,on=!st.el.classList.contains('static');
+    const rotate=on&&!lockedNorth(),pitch=on&&!low;
+    const key=[on,rotate,pitch].join('|');
+    if(gl.b3handlers===key)return;
+    gl.b3handlers=key;
+    const set=(h,v)=>{if(v)h.enable();else h.disable();};
+    for(const k of ['dragPan','touchZoomRotate','scrollZoom','doubleClickZoom','keyboard'])set(m[k],on);
+    set(m.touchPitch,pitch);
+    set(m.dragRotate,pitch);
+    if(rotate)m.touchZoomRotate.enableRotation();else m.touchZoomRotate.disableRotation();
+  }
+
+  function padding(st) {
+    const W=st.el.clientWidth||390,H=st.el.clientHeight||400,A=area(st),b=state(st);
+    let top=Math.max(0,A.t),bottom=Math.max(0,H-A.b),left=Math.max(0,A.l),right=Math.max(0,W-A.r);
+    // In follow mode the car sits below the middle so more of the road ahead is visible.
+    if(b.followPadding){
+      top+=(A.b-A.t)*.28;
+      if(!(hero(st)&&!st.el.classList.contains('map-fs')&&matchMedia('(min-width:900px)').matches)){left=0;right=0;}
+    }
+    if(top+bottom>=H){const k=(H-1)/(top+bottom);top*=k;bottom*=k;}
+    if(left+right>=W){const k=(W-1)/(left+right);left*=k;right*=k;}
+    return {top,bottom,left,right};
+  }
+
+  function applyPadding(st,gl=st.gl) {
+    if(!gl||!gl.map||gl.dead||!st.el.clientWidth||!st.el.clientHeight)return;
+    const b=state(st),m=gl.map;
+    if(b.userMoving||b.nativeZoom)return;
+    const p=padding(st),cur=m.getPadding();
+    if(['top','bottom','left','right'].some(k=>Math.abs(p[k]-cur[k])>.1))m.setPadding(p);
+  }
+
+  function captureCamera(st,m) {
+    if(!st.view)return;
+    const b=state(st),c=fromLL(m.getCenter());
+    if(c.every(isFinite)){st.view.cx=c[0];st.view.cy=c[1];}
+    st.view.w=widthOf(st,m.getZoom());
+    b.pitch=low?0:m.getPitch();
+    b.bearing=lockedNorth()?0:norm(m.getBearing());
+  }
+
+  function endUser(st) {
+    const b=state(st);
+    if(!b.userMoving)return;
+    if(st.gl&&st.gl.map&&!st.gl.dead)captureCamera(st,st.gl.map);
+    b.userMoving=false;
+    if(st.gl&&st.gl.map&&!st.gl.dead)st.gl.map.stop();
+  }
+
   function sync(st, gl, loc, z) {
     const b = state(st), m = gl.map;
+    nativeHandlers(st,gl);
+    if(b.userMoving){captureCamera(st,m);return;}
+    if(b.nativeZoom)return;
+    applyPadding(st,gl);
     const pitch = low ? 0 : b.pitch, bearing0 = lockedNorth() ? 0 : b.bearing;
     const c = m.getCenter();
     if (Math.abs(c.lng - loc[1]) < 1e-8 && Math.abs(c.lat - loc[0]) < 1e-8 && Math.abs(m.getZoom() - clamp(z, 0, 19)) < 1e-6 && Math.abs(m.getPitch() - pitch) < .001 && Math.abs(ang(m.getBearing(), bearing0)) < .001) return;
@@ -3914,7 +4039,7 @@ const B3 = (() => {
   }
   const camera = st => { const b = state(st); return { cx: st.view.cx, cy: st.view.cy, w: st.view.w, pitch: low ? 0 : b.pitch, bearing: lockedNorth() ? 0 : b.bearing }; };
 
-  function fly(st, target, animate = true, ms = 900) { stopNative(st);
+  function fly(st, target, animate = true, ms = 900) { stopNative(st); endUser(st);
     const b = state(st);
     if (!st.view || !animate || reduced() || !active(st)) { b.tween = null; put(st, target); mapDraw(st); return; }
     b.tween = { from: camera(st), to: target, t0: performance.now(), ms };
@@ -3945,70 +4070,46 @@ const B3 = (() => {
       cam.cy -= ((A.t + A.b) / 2 - H / 2) * s;
       return cam;
     }
-    const m = st.gl.map, saved = camera(st);
+    const m = st.gl.map, saved = camera(st), savedPadding=b.followPadding;
     b.fitting = true;
+    b.followPadding=false;
     const sample = pts.length > 100 ? pts.filter((p, i) => i % Math.ceil(pts.length / 100) === 0 || i === pts.length - 1) : pts;
-    const all = sample.concat([[x0,y0],[x0,y1],[x1,y0],[x1,y1]].filter(p => pts.length < 3));
-    for (let i = 0; i < 5; i++) {
-      put(st, cam);
-      const pp = all.map(p => m.project(ll(p)));
-      const left = Math.min(...pp.map(p => p.x)), right = Math.max(...pp.map(p => p.x));
-      const top = Math.min(...pp.map(p => p.y)), bottom = Math.max(...pp.map(p => p.y));
-      const mx = (left + right) / 2, my = (top + bottom) / 2;
-      const tx = (A.l + A.r) / 2, ty = (A.t + A.b) / 2;
-      const ratio = Math.max((right-left) / aw, (bottom-top) / ah);
-      const minW = widthOf(st, 15.3);
-      const nw = clamp(cam.w * (ratio > .001 ? ratio : 1), minW, 1800);
-      const p1 = fromLL(m.unproject([mx, clamp(my, 0, H)]));
-      const p2 = fromLL(m.unproject([tx, ty]));
-      if (p1.every(isFinite) && p2.every(isFinite)) {
-        cam.cx += p1[0] - p2[0]; cam.cy += p1[1] - p2[1];
+    const all = pts;
+    const tx=(A.l+A.r)/2,ty=(A.t+A.b)/2;
+    // Map padding places the geographic center inside the visible area.
+    for(let i=0;i<8;i++){
+      put(st,cam);
+      let ratio=0;
+      for(const p of all){
+        const q=m.project(ll(p));
+        if(!isFinite(q.x)||!isFinite(q.y)||q.y<0){ratio=Math.max(ratio,1.5);continue;}
+        ratio=Math.max(ratio,
+          q.x<tx?(tx-q.x)/Math.max(1,tx-A.l):(q.x-tx)/Math.max(1,A.r-tx),
+          q.y<ty?(ty-q.y)/Math.max(1,ty-A.t):(q.y-ty)/Math.max(1,A.b-ty));
       }
-      cam.w = nw;
+      const nw=clamp(cam.w*(ratio>.001?ratio:1),widthOf(st,15.3),1800);
+      if(Math.abs(nw-cam.w)<cam.w*.005)break;
+      cam.w=nw;
     }
-    // Kontroller at hele ruten faktisk ligger innenfor det synlige området.
-    for (let i=0;i<4;i++) {
+    const fitW=cam.w;
+    for(let i=0;i<6;i++){
       put(st,cam);
-      const pp=all.map(p=>m.project(ll(p)));
-      const left=Math.min(...pp.map(p=>p.x)),right=Math.max(...pp.map(p=>p.x));
-      const top=Math.min(...pp.map(p=>p.y)),bottom=Math.max(...pp.map(p=>p.y));
-      if(left>=A.l-2&&right<=A.r+2&&top>=A.t-2&&bottom<=A.b+2)break;
-      cam.w*=1.15;
-      put(st,cam);
-      const q=all.map(p=>m.project(ll(p)));
-      const mx=(Math.min(...q.map(p=>p.x))+Math.max(...q.map(p=>p.x)))/2;
-      const my=(Math.min(...q.map(p=>p.y))+Math.max(...q.map(p=>p.y)))/2;
-      const p1=fromLL(m.unproject([clamp(mx,0,W),clamp(my,0,H)]));
-      const p2=fromLL(m.unproject([(A.l+A.r)/2,(A.t+A.b)/2]));
-      cam.cx+=p1[0]-p2[0];cam.cy+=p1[1]-p2[1];
+      const inside=all.every(p=>{const q=m.project(ll(p));return q.x>=A.l-2&&q.x<=A.r+2&&q.y>=A.t-2&&q.y<=A.b+2;});
+      if(inside||cam.w<=widthOf(st,15.3)+1e-6&&fitW<=widthOf(st,15.3)+1e-6)break;
+      cam.w=Math.min(1800,cam.w*1.15);
     }
-    put(st, saved);
-    b.fitting = false;
+    b.followPadding=savedPadding;
+    put(st,saved);
+    b.fitting=false;
     return cam;
   }
 
   function followCam(st, car, initial = false) {
-    const b = state(st), m = st.gl && st.gl.map;
-    const A = area(st), W = st.el.clientWidth, H = st.el.clientHeight;
     const pitch = low ? 0 : 55;
     const z = car.approximate ? 12.8 : 15.4;
     const w = widthOf(st, z);
     const br = lockedNorth() ? 0 : car.heading;
-    let cam = { cx: car.cur[0], cy: car.cur[1], w, pitch, bearing: br };
-    if (!m) return cam;
-    // Legg bilen litt nedenfor midten av det synlige kartet, slik at veien foran vises.
-    const saved = camera(st);
-    b.fitting = true;
-    put(st, cam);
-    const tx = W / 2, ty = A.t + (A.b - A.t) * .64;
-    for (let i = 0; i < 2; i++) {
-      const p = m.project(ll(car.cur));
-      const a = fromLL(m.unproject([p.x, p.y])), c = fromLL(m.unproject([tx, ty]));
-      if (a.every(isFinite) && c.every(isFinite)) { cam.cx += a[0]-c[0]; cam.cy += a[1]-c[1]; put(st, cam); }
-    }
-    put(st, saved);
-    b.fitting = false;
-    return cam;
+    return { cx: car.cur[0], cy: car.cur[1], w, pitch, bearing: br };
   }
 
   function primary(st) {
@@ -4021,9 +4122,10 @@ const B3 = (() => {
   function setFollow(st, on) {
     const b = state(st), car = primary(st);
     if (on && !car) return;
-    stopNative(st);
+    stopNative(st);endUser(st);
     b.follow = !!on;
     if (on) {
+      b.followPadding=true;
       st.userAt = Date.now();
       if (!active(st)) {
         const target = { cx: car.cur[0], cy: car.cur[1], w: Math.min(st.view.w, 5), pitch: low ? 0 : 55, bearing: lockedNorth() ? 0 : car.heading };
@@ -4033,8 +4135,8 @@ const B3 = (() => {
     controls(st); kick(st);
   }
 
-  function showAll(st) { stopNative(st);
-    const b = state(st); b.follow = false; b.tween = null;
+  function showAll(st) { stopNative(st); endUser(st);
+    const b = state(st); b.follow = false; b.tween = null; b.followPadding=false;
     if (b.replay) stopReplay(st, false);
     st.userAt = 0;
     if (!st.el.clientWidth || !st.el.clientHeight) return;
@@ -4103,6 +4205,7 @@ const B3 = (() => {
     if (!g || g.pts.length < 1) return;
     const car = { key: 'replay', cur: atDist(g, 0), from: atDist(g, 0), to: atDist(g, 0), heading: headingAt(g, 0), fromH: headingAt(g, 0), toH: headingAt(g, 0), t0: performance.now(), dur: 0, last: performance.now(), main: true, g, title: 'Gjengivelse' };
     b.cars.clear(); b.cars.set('replay', car);
+    b.followPadding=true;
     b.replay = { g, t0: performance.now(), ms: 14000, recorded: !!(recorded && recorded.length > 1), lastData: 0 };
     b.follow = true;
     const heroEl = st.el.closest('.b3-hero'); if (heroEl) setSheet(heroEl, false);
@@ -4203,7 +4306,7 @@ const B3 = (() => {
       low=next;
       MAPS.forEach(st=>{
         if(!st.b3)return;
-        const b=st.b3,gl=st.gl;stopNative(st);
+        const b=st.b3,gl=st.gl;stopNative(st);endUser(st);
         b.tween=null;
         b.pitch=low?0:55;
         if(low&&northUp)b.bearing=0;
@@ -4275,7 +4378,7 @@ const B3 = (() => {
       if(!st.b3||!st.b3.mounted||!st.view||!document.body.contains(st.el))return;
       const b=st.b3;
       if(!st.userAt&&!b.follow)return;
-      remembered.set(cameraKey(st),{cam:camera(st),userAt:st.userAt,follow:b.follow,context:b.context,visibility:b.privateVisibility});
+      remembered.set(cameraKey(st),{cam:camera(st),userAt:st.userAt,follow:b.follow,followPadding:!!b.followPadding,context:b.context,visibility:b.privateVisibility});
     });
   }
   function mount(st) {
@@ -4322,12 +4425,11 @@ const B3 = (() => {
     el.querySelector('.b3-info').addEventListener('click',()=>attribution(st));
     const routeInfo=()=>attribution(st);
     if(eta){eta.addEventListener('click',routeInfo);eta.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();routeInfo();}});}
-    touch(st);
     if(b.restore){
       const saved=b.restore;b.restore=null;
       st.view={cx:saved.cam.cx,cy:saved.cam.cy,w:saved.cam.w};
       b.pitch=low?0:saved.cam.pitch;b.bearing=lockedNorth()?0:saved.cam.bearing;
-      st.userAt=saved.userAt;st.fitted=true;b.follow=!!saved.follow;
+      st.userAt=saved.userAt;st.fitted=true;b.follow=!!saved.follow;b.followPadding=!!saved.followPadding;
       b.context=saved.context;b.privateVisibility=saved.visibility;
       b.pendingFit=false;b.restored=true;
     }
@@ -4678,142 +4780,10 @@ const B3 = (() => {
   }
   function takeOver(st) {
     const b=state(st);
-    stopNative(st);
+    stopNative(st);endUser(st);
     st.anim=false;st.animGen=(st.animGen||0)+1;
     st.userAt=Date.now();b.tween=null;b.pendingFit=false;
     if(b.follow){b.follow=false;controls(st);}
-  }
-
-  function touch(st) {
-    const b=state(st),el=st.el,svg=el.querySelector(':scope > svg');
-    const pts=new Map();let g=null,lastTap=0,lastXY=null,suppressUntil=0;
-    const loc=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
-    const navControl=e=>!!(e.target&&e.target.closest&&e.target.closest('.map-ctrl,.b3-layers,.b3-view,.b3-actions,.b3-credit,.map-layers'));
-    const begin=()=>{
-      const a=Array.from(pts.values());
-      if(a.length===1)g={n:1,p:a[0],cam:camera(st),moved:g&&g.moved||false};
-      else if(a.length>=2){
-        const p=a[0],q=a[1];
-        g={n:2,p:[(p[0]+q[0])/2,(p[1]+q[1])/2],d:Math.hypot(q[0]-p[0],q[1]-p[1])||1,a:Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI,cam:camera(st),moved:true};
-      }else g=null;
-    };
-    const un=p=>{
-      if(active(st)){
-        try{return fromLL(st.gl.map.unproject(p));}catch(e){return [NaN,NaN];}
-      }
-      const k=st.view.w/(el.clientWidth||390);
-      return [st.view.cx+(p[0]-el.clientWidth/2)*k,st.view.cy+(p[1]-el.clientHeight/2)*k];
-    };
-    const user=()=>takeOver(st);
-    const capture=id=>{try{svg.setPointerCapture(id);}catch(x){}};
-    const handle=e=>{
-      const down=e.type==='pointerdown';
-      if(down){
-        if(el.classList.contains('static')||!st.view)return;
-        if(e.pointerType==='mouse'&&e.button!==0)return;
-        if(e.isPrimary&&pts.size){pts.clear();g=null;}
-        // En finger på en kartknapp beholder knappens funksjon. To fingre zoomer kartet.
-        if(navControl(e)&&pts.size===0)return;
-      }else if(!pts.has(e.pointerId))return;
-      e.stopImmediatePropagation();
-      const p=loc(e);
-      if(down){
-        if(pts.size===0){g=null;suppressUntil=0;}
-        pts.set(e.pointerId,p);
-        // Stopp pågående kamerabevegelse uten å slå av følging ved et vanlig trykk.
-        if(b.tween||b.nativeZoom){stopNative(st);b.tween=null;}
-        begin();
-        if(g&&g.n===2){user();g.cam=camera(st);for(const id of pts.keys())capture(id);}
-        const box=el.querySelector('.b3-layers');box.classList.remove('open');box.firstElementChild.setAttribute('aria-expanded','false');
-        return;
-      }
-      if(e.type==='pointermove'){
-        if(!g)return;
-        const prev=pts.get(e.pointerId);pts.set(e.pointerId,p);
-        if(g.n===1){
-          if(!g.moved){if(Math.hypot(p[0]-g.p[0],p[1]-g.p[1])<5)return;g.moved=true;user();capture(e.pointerId);}
-          if(b.follow)user();
-          const a=un(prev),z=un(p),c=camera(st);
-          if(a.every(isFinite)&&z.every(isFinite)){c.cx+=a[0]-z[0];c.cy+=a[1]-z[1];}
-          else{const k=c.w/(el.clientWidth||390);c.cx-=(p[0]-prev[0])*k;c.cy-=(p[1]-prev[1])*k;}
-          put(st,c);
-        }else if(g.n===2&&pts.size>=2){
-          user();
-          const a=Array.from(pts.values()),p1=a[0],p2=a[1];
-          const mid=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],d=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])||1;
-          const angle=Math.atan2(p2[1]-p1[1],p2[0]-p1[0])*180/Math.PI;
-          const anchor=un(g.p),c=camera(st);
-          c.w=clamp(c.w/Math.max(.2,d/(g.d||d)),widthOf(st,18.5),1800);
-          if(!lockedNorth())c.bearing=norm(c.bearing-ang(g.a,angle));
-          put(st,c);
-          const moved=un(mid);
-          const dx=anchor[0]-moved[0],dy=anchor[1]-moved[1];
-          if(isFinite(dx)&&isFinite(dy)){c.cx+=dx;c.cy+=dy;put(st,c);}
-          g.p=mid;g.d=d;g.a=angle;
-        }
-        st.userAt=Date.now();
-        if(active(st))project(st);else mapDraw(st);
-        return;
-      }
-      if(e.type==='pointerup'||e.type==='pointercancel'){
-        const wasTap=g&&g.n===1&&!g.moved&&e.type==='pointerup';
-        if(g&&g.moved)suppressUntil=Date.now()+500;
-        pts.delete(e.pointerId);
-        if(wasTap&&e.pointerType!=='mouse'&&!navControl(e)){
-          const now=Date.now();
-          if(now-lastTap<320&&lastXY&&Math.hypot(p[0]-lastXY[0],p[1]-lastXY[1])<30){zoom(st,1/1.8,p);lastTap=0;}
-          else{lastTap=now;lastXY=p;}
-        }
-        if(pts.size)begin();else{g=null;updateTraffic(st);chrome(st);if(!active(st))mapDraw(st);}
-      }
-    };
-    el.addEventListener('pointerdown',handle,true);
-    // Følg fingeren også utenfor kartet og når kartinnholdet tegnes på nytt.
-    const outside=e=>{
-      if(!pts.has(e.pointerId))return;
-      if(e.type==='lostpointercapture')return;
-      handle(e);
-    };
-    window.addEventListener('pointermove',outside,true);
-    window.addEventListener('pointerup',outside,true);
-    window.addEventListener('pointercancel',outside,true);
-    b.cleanupTouch=()=>{
-      window.removeEventListener('pointermove',outside,true);
-      window.removeEventListener('pointerup',outside,true);
-      window.removeEventListener('pointercancel',outside,true);
-      pts.clear();g=null;
-    };
-    el.addEventListener('click',e=>{
-      if(Date.now()<suppressUntil&&!navControl(e)&&e.target.closest('.b3-overlay,.map-eta,.map-inc')){
-        e.preventDefault();e.stopImmediatePropagation();suppressUntil=0;
-      }
-    },true);
-    // iOS Safari kan avbryte pointer events selv med touch-action:none.
-    const nativeTouch=e=>{
-      if(el.classList.contains('static'))return;
-      if(navControl(e)&&e.touches.length<2)return;
-      if(e.cancelable)e.preventDefault();
-    };
-    el.addEventListener('touchstart',e=>{if(e.touches&&e.touches.length>=2)nativeTouch(e);},{capture:true,passive:false});
-    el.addEventListener('touchmove',nativeTouch,{capture:true,passive:false});
-    ['gesturestart','gesturechange','gestureend'].forEach(t=>el.addEventListener(t,e=>{
-      if(el.classList.contains('static'))return;
-      if(e.cancelable)e.preventDefault();
-    },{capture:true,passive:false}));
-    el.addEventListener('wheel',e=>{
-      if(el.classList.contains('static')||!st.view)return;
-      e.stopImmediatePropagation();
-      if(!hero(st)&&!el.classList.contains('map-fs')&&!e.ctrlKey&&!e.metaKey)return;
-      e.preventDefault();
-      if(e.deltaY)zoom(st,e.deltaY<0?1/1.2:1.2,loc(e));
-    },{capture:true,passive:false});
-    el.addEventListener('dblclick',e=>{
-      if(el.classList.contains('static')||!st.view||navControl(e))return;
-      e.stopImmediatePropagation();
-      if(e.target.closest('.b3-traffic,.map-eta,.map-inc'))return;
-      if(Date.now()-(b.lastDouble||0)<500)return;
-      zoom(st,1/1.7,loc(e));
-    },true);
   }
 
   function buttonZoom(st,f) {
@@ -4846,7 +4816,7 @@ const B3 = (() => {
     };
     b.nativeZoom=n;
     m.on('move',n.move);m.on('moveend',n.end);
-    const opts={zoom:targetZ,center:ll([st.view.cx,st.view.cy]),duration:reduced()?0:250,easing:t=>1-Math.pow(1-t,3),essential:true};
+    const opts={zoom:targetZ,duration:reduced()?0:250,easing:t=>1-Math.pow(1-t,3),essential:true};
     try{
       if(f<1)m.zoomIn(opts);else m.zoomOut(opts);
     }catch(e){
@@ -4855,23 +4825,16 @@ const B3 = (() => {
   }
 
   function zoom(st,f,p) {
-    const b=state(st);
     takeOver(st);
-    b.lastDouble=Date.now();
-    const c=camera(st);
-    if(active(st)){
-      p=p||[st.el.clientWidth/2,st.el.clientHeight/2];
-      const m=st.gl.map;
-      c.w=clamp(c.w*f,widthOf(st,18.5),1800);
-      try{
-        const a=fromLL(m.unproject(p));
-        put(st,c);
-        const z=fromLL(m.unproject(p));
-        const dx=a[0]-z[0],dy=a[1]-z[1];
-        if(isFinite(dx)&&isFinite(dy)){c.cx+=dx;c.cy+=dy;put(st,c);}
-      }catch(e){put(st,c);}
-      updateTraffic(st);
-    }else{c.w=clamp(c.w*f,widthOf(st,18.5),1800);put(st,c);mapDraw(st);}
+    if(!active(st)){
+      const c=camera(st);c.w=clamp(c.w*f,.05,900);put(st,c);mapDraw(st);return;
+    }
+    const m=st.gl.map;
+    const z=zoomOf(st,clamp(st.view.w*f,widthOf(st,18.5),1800));
+    if(p)m.easeTo({zoom:z,around:m.unproject(p),duration:0});
+    else if(f<1)m.zoomIn({zoom:z,duration:0});
+    else m.zoomOut({zoom:z,duration:0});
+    captureCamera(st,m);mapDraw(st);updateTraffic(st);
   }
 
   function measure(h) {
@@ -4888,6 +4851,14 @@ const B3 = (() => {
     h.style.setProperty('--b3-h',Math.max(420,Math.round(vh-th-bh))+'px');
     const pk=h.querySelector('.b3-peek');
     if(pk)h.style.setProperty('--b3-peek',pk.offsetHeight+'px');
+    const map=h.querySelector('.map'),st=map&&MAPS.get(map);
+    if(st&&st.b3&&st.gl&&st.gl.map&&!st.gl.dead){
+      const before=!st.userAt&&!st.b3.follow,old=st.gl.map.getPadding(),next=padding(st);
+      applyPadding(st);
+      if(before&&st.fitted&&active(st)&&['top','bottom','left','right'].some(k=>Math.abs(old[k]-next[k])>1)){
+        put(st,fitCalc(st));mapDraw(st);
+      }
+    }
   }
 
   function setSheet(h,open) {
@@ -4941,13 +4912,14 @@ const B3 = (() => {
     if(o)setHTML(h.querySelector('.b3-peek-content'),peek(o));
     else livePeek(h);
     let drag=null,suppress=false;
-    btn.addEventListener('pointerdown',e=>{
+    const handle=btn.querySelector('.b3-handle');
+    handle.addEventListener('pointerdown',e=>{
       if(e.pointerType==='mouse'&&e.button!==0)return;
       const sh=h.querySelector('.b3-sheet');
       drag={id:e.pointerId,y:e.clientY,start:sh.getBoundingClientRect().height,moved:false,sh};
-      try{btn.setPointerCapture(e.pointerId);}catch(x){}
+      try{handle.setPointerCapture(e.pointerId);}catch(x){}
     });
-    btn.addEventListener('pointermove',e=>{
+    handle.addEventListener('pointermove',e=>{
       if(!drag||drag.id!==e.pointerId)return;
       const dy=drag.y-e.clientY;
       if(Math.abs(dy)>5)drag.moved=true;
@@ -4969,7 +4941,7 @@ const B3 = (() => {
         sheetState.id=id;sheetState.open=h.classList.contains('b3-open');
       }
     };
-    btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);
+    handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
     btn.addEventListener('click',()=>{
       if(suppress){suppress=false;return;}
       setSheet(h,!h.classList.contains('b3-open'));
@@ -5002,7 +4974,7 @@ const B3 = (() => {
     const b=st.b3;
     if(b.raf){cancelAnimationFrame(b.raf);b.raf=0;}
     stopNative(st,false);
-    if(b.cleanupTouch){b.cleanupTouch();b.cleanupTouch=null;}
+    b.userMoving=false;
     b.dataSig='';
   }
 
@@ -5017,7 +4989,7 @@ function glEnsure(st) {
   const gl = { map: null, ready: false, dead: false, dk: kartDark(), errs: 0, w: 0, h: 0 };
   st.gl = gl;
   try {
-    gl.st = st; gl.map = new maplibregl.Map({ container: box, style: B3.style(gl.dk), interactive: false, attributionControl: false, fadeDuration: 0, center: [5.7, 58.9], zoom: 8, pitch: B3.flat() ? 0 : 55, maxPitch: 70, renderWorldCopies: false, pixelRatio: Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize: 120, antialias: false }); B3.created(st, gl);
+    gl.st = st; gl.map = new maplibregl.Map({ container: box, style: B3.style(gl.dk), interactive: !st.el.classList.contains('static'), dragPan: true, touchZoomRotate: true, touchPitch: !B3.flat(), dragRotate: !B3.flat(), scrollZoom: true, doubleClickZoom: true, keyboard: true, boxZoom: true, maxZoom: 19, attributionControl: false, fadeDuration: 0, center: [5.7, 58.9], zoom: 8, pitch: B3.flat() ? 0 : 55, maxPitch: 70, renderWorldCopies: false, pixelRatio: Math.min(2, window.devicePixelRatio || 1), maxTileCacheSize: 120, antialias: false }); B3.created(st, gl);
   } catch (e) { gl.dead = true; return null; }
   const fail = () => { if (gl.ready || gl.dead) return; glKill(st); st.el.classList.remove('gl'); mapDraw(st); };
   gl.to = setTimeout(fail, 10000);
@@ -5081,15 +5053,16 @@ function mapWorldAt(st, svg, x, y) { const W = svg.clientWidth, H = svg.clientHe
 function mapPlace(st, svg, wx, wy, x, y, w) { const W = svg.clientWidth, H = svg.clientHeight; w = clamp(w, 4, 900); const s = w / W; st.view.w = w; st.view.cx = wx - x * s + w / 2; st.view.cy = wy - y * s + H * s / 2; }
 function mapZoomAt(st, svg, x, y, f) { if (!st.view) return; const [wx, wy] = mapWorldAt(st, svg, x, y); mapPlace(st, svg, wx, wy, x, y, st.view.w * f); st.userAt = Date.now(); mapDraw(st); }
 function mapTouch(st, svg, el) {
+  const nativeMap = () => !!(st.gl && st.gl.map && !st.gl.dead && st.el.classList.contains('b3-gl'));
   const pts = new Map(); let g = null, tap = null, moved = false;
   const loc = e => { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const start = () => {
+  const start = () => { if (nativeMap()) return;
     const a = [...pts.values()];
     if (!st.view || !a.length) { g = null; return; }
     if (a.length === 1) { const [x, y] = a[0]; g = { n: 1, x, y, cx: st.view.cx, cy: st.view.cy }; }
     else { const [p, q] = a, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; const [wx, wy] = mapWorldAt(st, svg, mx, my); g = { n: 2, d, w: st.view.w, wx, wy }; }
   };
-  svg.addEventListener('pointerdown', e => {
+  svg.addEventListener('pointerdown', e => { if (nativeMap()) return;
     if (el.classList.contains('static') || !st.view) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pts.set(e.pointerId, loc(e)); moved = pts.size > 1; start(); st.userAt = Date.now();
@@ -5115,8 +5088,8 @@ function mapTouch(st, svg, el) {
     if (pts.size) { start(); } else { g = null; el.classList.remove('grabbing'); }
   };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
-  svg.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const [x, y] = loc(e); mapZoomAt(st, svg, x, y, e.deltaY < 0 ? 1 / 1.25 : 1.25); }, { passive: false });
-  svg.addEventListener('dblclick', e => { if (st.tapZoom && Date.now() - st.tapZoom < 600) return; const [x, y] = loc(e); mapZoomAt(st, svg, x, y, 1 / 1.7); });
+  svg.addEventListener('wheel', e => { if (nativeMap()) return; if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const [x, y] = loc(e); mapZoomAt(st, svg, x, y, e.deltaY < 0 ? 1 / 1.25 : 1.25); }, { passive: false });
+  svg.addEventListener('dblclick', e => { if (nativeMap()) return; if (st.tapZoom && Date.now() - st.tapZoom < 600) return; const [x, y] = loc(e); mapZoomAt(st, svg, x, y, 1 / 1.7); });
   /* Safari: hindre at nettsiden selv zoomer når man klyper i kartet (gesture-hendelser finnes bare i WebKit) */
   ['gesturestart', 'gesturechange'].forEach(t => el.addEventListener(t, e => e.preventDefault(), { passive: false }));
 }
