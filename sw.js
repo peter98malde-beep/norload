@@ -3,7 +3,7 @@
    - Egne statiske filer (manifest, ikoner): lagret kopi først, oppdateres i bakgrunnen.
    - Alt annet (Supabase, API-er, kartfliser, ruter, andre domener) går rett til nettet og lagres ikke. */
 'use strict';
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'norload-shell-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png', './icons/icon.svg', './icons/icon-maskable.svg', './apple-touch-icon.svg'];
