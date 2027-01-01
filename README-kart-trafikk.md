@@ -1,4 +1,4 @@
-# Jadar – kart, kjøreruter, trafikk og bilder
+# Bivia – kart, kjøreruter, trafikk og bilder
 
 Sist oppdatert 15. desember 2026.
 
@@ -33,7 +33,7 @@ TomTom gratiskvoter per måned (docs.tomtom.com/pricing, lest 15.12.2026): Routi
 
 | Funksjon | Vern | Maks |
 |---|---|---|
-| `norload-route` | Bare Jadars opphav (github.io, localhost, capacitor), maks 40 nye ruter per time per IP, **450 nye ruter per døgn totalt** (ca. 13 500 i måneden), 10 min lager per rute, maks 1 300 km luftlinje, bare Norge | Under 20 000 |
+| `norload-route` | Bare Bivias opphav (github.io, localhost, capacitor), maks 40 nye ruter per time per IP, **450 nye ruter per døgn totalt** (ca. 13 500 i måneden), 10 min lager per rute, maks 1 300 km luftlinje, bare Norge | Under 20 000 |
 | `norload-traffic` | 30 min lager per rutenett (1,5° × 0,9°, under TomToms grense på 10 000 km²), **60 TomTom-kall per døgn** (ca. 1 800 i måneden), 30 kall/time per IP, 240 forespørsler/time per IP totalt. Over budsjett: siste lagrede svar | Under 2 500 |
 
 Går TomTom tom eller ned, bruker appen Valhalla/OSRM/eget veinett automatisk og prøver TomTom igjen etter 3 til 30 minutter.
@@ -43,7 +43,7 @@ Går TomTom tom eller ned, bruker appen Valhalla/OSRM/eget veinett automatisk og
 - Kilde: åpen WFS `https://ogckart-sn1.atlas.vegvesen.no/datex_3_1/ows` (typeName `datex_3_1:SituationSimple`). Ingen innlogging eller DATEX-bruker trengs. Dokumentasjon: git.vegvesen.no/projects/DATEX2/repos/datex2-spesifications (WFS/WMS-dokumentet), lisens NLOD.
 - Dataportalen (dataut.vegvesen.no) lenken til «Trafikkmeldinger» peker på DATEX-dokumentasjonen. Selve DATEX-serveren (pull med brukernavn og passord) krever bestilling, men WFS-en er åpen. Vi bruker WFS.
 - Vilkår som følges: informasjon endres ikke og tekster oversettes ikke (norsk tekst vises ordrett, linjedeling skjer bare på tegnet |); koder fra DATEX (for eksempel `roadClosed`) vises med en fast kode-til-norsk-tabell i `norload-traffic`; **«Kilde: Statens vegvesen»** vises i hver melding (popup og liste) og i kartkreditten når meldinger vises.
-- Vegvesen ber om at de som bruker WFS-en gir beskjed på e-post til **datex@vegvesen.no** (så de kan varsle om endringer). Det er ikke sendt ennå; send en kort melding fra Jadar-adressen.
+- Vegvesen ber om at de som bruker WFS-en gir beskjed på e-post til **datex@vegvesen.no** (så de kan varsle om endringer). Det er ikke sendt ennå; send en kort melding fra Bivia-adressen.
 - Aktiv akkurat nå avgjøres av `activePeriods` (flere perioder per melding) eller start/slutt. Vei regnes som stengt bare ved `roadClosed` eller `closedPermanentlyForTheWinter` og bare når stengingen ikke er begrenset til bestemte kjøretøy («gjelder for …»). Korte stengninger og lysregulering vises, men ruter unngår dem ikke.
 
 ## Omkjøring
@@ -71,4 +71,4 @@ Går TomTom tom eller ned, bruker appen Valhalla/OSRM/eget veinett automatisk og
 - Kartet vises rett ovenfra. 3D-bygg fra zoom 15, men ruter og biler ligger i et flatt lag.
 - Nærmeste bil og pris bruker ekte kjøreavstand når ruten er hentet; ellers eget veinett.
 - Trafikkmeldinger hentes for utsnittet som vises (maks 4 TomTom-celler per forespørsel). Er kartet zoomet langt ut med en rute, vises bare meldinger innen 2 km fra ruten.
-- Org.nr. for Jadar og transportørene er plassholdere og vises ikke på kvitteringer.
+- Org.nr. for Bivia og transportørene er plassholdere og vises ikke på kvitteringer.
