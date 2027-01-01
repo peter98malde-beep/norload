@@ -3,7 +3,7 @@
    - Egne statiske filer (manifest, ikoner): lagret kopi først, oppdateres i bakgrunnen.
    - Alt annet (Supabase, API-er, kartfliser, ruter, andre domener) går rett til nettet og lagres ikke. */
 'use strict';
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'norload-shell-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png', './icons/icon.svg', './icons/icon-maskable.svg', './apple-touch-icon.svg'];
@@ -25,7 +25,7 @@ async function networkFirst(req) {
   } catch (err) {
     const hit = (await cache.match('./index.html')) || (await cache.match('./'));
     if (hit) return hit;
-    return new Response('<!DOCTYPE html><html lang="nb"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Jadar – uten nett</title><body style="font:16px system-ui;padding:32px;background:#163a6b;color:#fff"><h1>Ingen nettforbindelse</h1><p>Jadar trenger nett for å laste. Prøv igjen når du er tilkoblet.</p></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    return new Response('<!DOCTYPE html><html lang="nb"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bivia – uten nett</title><body style="font:16px system-ui;padding:32px;background:#163a6b;color:#fff"><h1>Ingen nettforbindelse</h1><p>Bivia trenger nett for å laste. Prøv igjen når du er tilkoblet.</p></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 }
 async function staleWhileRevalidate(req) {
